@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOOP — Enter the Loop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+
+/* ── TOKENS ── */
+:root {
+  --bg:     #080810;
+  --surface: rgba(255,255,255,0.05);
+  --border:  rgba(255,255,255,0.08);
+  --cyan:   #00F5FF;
+  --violet: #A855F7;
+  --gold:   #FFD700;
+  --text:   #F0F0FF;
+  --muted:  #6B6B8A;
+  --danger: #FF4D6D;
+  --success:#22C55E;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  overflow-x: hidden; position: relative;
+}
+
+/* ── GRAIN ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 9999; opacity: 0.35;
+}
+
+/* ── BLOBS ── */
+.blob {
+  position: fixed; border-radius: 50%;
+  filter: blur(80px); opacity: 0.18; pointer-events: none;
+  animation: blobFloat 14s ease-in-out infinite;
+}
+.blob-1 { width:500px;height:500px;background:var(--violet);top:-150px;left:-150px; }
+.blob-2 { width:400px;height:400px;background:var(--cyan);bottom:-100px;right:-100px;animation-delay:-5s; }
+.blob-3 { width:280px;height:280px;background:var(--danger);top:40%;left:55%;animation-delay:-10s; }
+@keyframes blobFloat {
+  0%,100% { transform:translate(0,0) scale(1); }
+  33%      { transform:translate(28px,-28px) scale(1.05); }
+  66%      { transform:translate(-18px,18px) scale(0.95); }
+}
+
+/* ── AUTH SHELL ── */
+.auth-shell {
+  width: 100%; max-width: 420px;
+  padding: 24px 20px 40px;
+  position: relative; z-index: 1;
+}
+
+/* ── LOGO ── */
+.logo-wrap {
+  text-align: center; margin-bottom: 8px;
+  animation: fadeDown 0.5s ease both;
+}
+@keyframes fadeDown {
+  from { opacity:0; transform:translateY(-16px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 4rem; letter-spacing: 8px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; line-height: 1;
+}
+.tagline {
+  font-size: 0.78rem; color: var(--muted);
+  letter-spacing: 2px; margin-top: 4px;
+  text-transform: uppercase;
+}
+
+/* ── QUOTE ── */
+.loop-quote {
+  text-align: center; font-style: italic;
+  font-size: 0.78rem; color: var(--muted);
+  margin: 12px 0 24px; padding: 10px 16px;
+  border-left: 3px solid var(--violet);
+  background: rgba(168,85,247,0.05);
+  border-radius: 0 10px 10px 0;
+  animation: fadeUp 0.5s ease 0.1s both;
+}
+
+/* ── CARD ── */
+.auth-card {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 24px; padding: 28px 24px;
+  animation: fadeUp 0.5s ease 0.15s both;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ── SCREEN SWITCHER ── */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ── TAB ROW ── */
+.tab-row {
+  display: flex; gap: 4px; margin-bottom: 24px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 12px; padding: 4px;
+}
+.auth-tab {
+  flex: 1; padding: 8px; text-align: center;
+  font-size: 0.82rem; font-weight: 700;
+  cursor: pointer; border-radius: 10px;
+  color: var(--muted); transition: all 0.2s;
+}
+.auth-tab.active {
+  background: linear-gradient(135deg, rgba(0,245,255,0.15), rgba(168,85,247,0.15));
+  color: var(--cyan); border: 1px solid rgba(0,245,255,0.2);
+}
+
+/* ── FORM ELEMENTS ── */
+.form-group { margin-bottom: 16px; }
+
+.form-label {
+  display: block; font-size: 0.72rem; font-weight: 700;
+  color: var(--muted); letter-spacing: 1px;
+  text-transform: uppercase; margin-bottom: 6px;
+}
+
+.form-input {
+  width: 100%; background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px 16px; color: var(--text);
+  font-size: 0.9rem; font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s;
+}
+.form-input::placeholder { color: var(--muted); }
+.form-input:focus {
+  outline: none; border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0,245,255,0.1);
+}
+.form-input.error { border-color: var(--danger); }
+.form-input.success { border-color: var(--success); }
+
+/* password strength */
+.strength-bar {
+  height: 3px; border-radius: 3px; margin-top: 6px;
+  background: rgba(255,255,255,0.07); overflow: hidden;
+}
+.strength-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 0.3s, background 0.3s; width: 0%;
+}
+.strength-label {
+  font-size: 0.65rem; color: var(--muted); margin-top: 3px;
+}
+
+/* input with icon */
+.input-wrap { position: relative; }
+.input-icon {
+  position: absolute; right: 14px; top: 50%;
+  transform: translateY(-50%); cursor: pointer;
+  color: var(--muted); font-size: 1rem;
+  transition: color 0.2s;
+}
+.input-icon:hover { color: var(--cyan); }
+
+/* SwipeID check */
+.swipeid-status {
+  font-size: 0.68rem; margin-top: 4px; font-weight: 600;
+}
+.swipeid-status.available { color: var(--success); }
+.swipeid-status.taken     { color: var(--danger); }
+.swipeid-status.checking  { color: var(--muted); }
+
+/* ── OTP BOXES ── */
+.otp-title {
+  text-align: center; font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 1.1rem; margin-bottom: 6px;
+}
+.otp-sub {
+  text-align: center; font-size: 0.8rem; color: var(--muted);
+  margin-bottom: 20px; line-height: 1.5;
+}
+.otp-sub span { color: var(--cyan); font-weight: 600; }
+
+.otp-row {
+  display: flex; gap: 10px; justify-content: center; margin-bottom: 20px;
+}
+.otp-box {
+  width: 52px; height: 60px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border); border-radius: 14px;
+  text-align: center; font-size: 1.6rem; font-weight: 700;
+  color: var(--cyan); font-family: 'Bebas Neue', sans-serif;
+  transition: all 0.2s; caret-color: var(--cyan);
+}
+.otp-box:focus {
+  outline: none; border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0,245,255,0.15);
+  background: rgba(0,245,255,0.05);
+}
+
+.otp-resend {
+  text-align: center; font-size: 0.78rem; color: var(--muted);
+  margin-bottom: 16px;
+}
+.otp-resend span {
+  color: var(--cyan); cursor: pointer; font-weight: 600;
+}
+.otp-resend span:hover { text-decoration: underline; }
+
+/* ── BUTTONS ── */
+.btn-primary {
+  width: 100%; padding: 13px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  border: none; border-radius: 14px;
+  color: #000; font-weight: 800; font-size: 0.95rem;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 28px rgba(0,245,255,0.35);
+}
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled {
+  opacity: 0.5; cursor: not-allowed; transform: none;
+}
+
+.btn-ghost {
+  width: 100%; padding: 12px;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 14px; color: var(--muted);
+  font-size: 0.88rem; font-family: 'DM Sans', sans-serif;
+  cursor: pointer; transition: all 0.2s; margin-top: 8px;
+}
+.btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* ── DIVIDER ── */
+.divider {
+  display: flex; align-items: center; gap: 12px;
+  color: var(--muted); font-size: 0.75rem; margin: 16px 0;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+  padding: 10px 22px; border-radius: 14px;
+  font-size: 0.82rem; font-weight: 600;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  background: rgba(15,15,28,0.95); border: 1px solid var(--border);
+  z-index: 9998; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s; display: flex; gap: 8px; align-items: center;
+}
+.toast.show { opacity: 1; }
+.toast.success { border-color: var(--success); color: var(--success); }
+.toast.error   { border-color: var(--danger);  color: var(--danger); }
+.toast.info    { border-color: var(--cyan);    color: var(--cyan); }
+
+/* ── LOADING SPINNER ── */
+.spinner {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid rgba(0,0,0,0.2);
+  border-top-color: #000;
+  animation: spin 0.7s linear infinite;
+  display: inline-block; margin-right: 6px; vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── POLICY TEXT ── */
+.policy-text {
+  text-align: center; font-size: 0.68rem; color: var(--muted);
+  margin-top: 14px; line-height: 1.5;
+}
+.policy-text a { color: var(--cyan); cursor: pointer; }
+
+/* ── SWITCH TEXT ── */
+.switch-text {
+  text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 16px;
+}
+.switch-text span { color: var(--cyan); cursor: pointer; font-weight: 600; }
+.switch-text span:hover { text-decoration: underline; }
+
+/* ── SUCCESS SCREEN ── */
+.success-screen {
+  text-align: center; padding: 20px 0;
+  display: none; flex-direction: column; align-items: center; gap: 14px;
+}
+.success-screen.show { display: flex; }
+.success-icon {
+  font-size: 4rem;
+  animation: badgePop 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes badgePop {
+  0%   { transform:scale(0) rotate(-15deg); opacity:0; }
+  60%  { transform:scale(1.2) rotate(5deg); opacity:1; }
+  100% { transform:scale(1) rotate(0); }
+}
+.success-title {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem;
+  letter-spacing: 3px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.success-sub { font-size: 0.82rem; color: var(--muted); }
+
+/* checkbox */
+.check-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+}
+.check-row input[type="checkbox"] {
+  width: 16px; height: 16px; accent-color: var(--cyan); cursor: pointer;
+}
+.check-row label { font-size: 0.78rem; color: var(--muted); cursor: pointer; }
+
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<div class="toast" id="toast"></div>
+
+<div class="auth-shell">
+
+  <!-- LOGO -->
+  <div class="logo-wrap">
+    <div class="logo">LOOP</div>
+    <div class="tagline">feed the signal. stay legendary.</div>
+  </div>
+
+  <div class="loop-quote">"Every loop starts somewhere. Yours starts here."</div>
+
+  <!-- AUTH CARD -->
+  <div class="auth-card">
+
+    <!-- TAB ROW -->
+    <div class="tab-row">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">Sign In</div>
+      <div class="auth-tab" onclick="switchAuthTab('signup')">Join LOOP</div>
+    </div>
+
+    <!-- ══ LOGIN SCREEN ══ -->
+    <div class="screen active" id="screen-login">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="login-email" placeholder="your@email.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" id="login-password" placeholder="••••••••"
+            onkeydown="if(event.key==='Enter') loginUser()" />
+          <span class="input-icon" onclick="togglePass('login-password', this)">👁</span>
+        </div>
+      </div>
+      <div style="text-align:right;margin-bottom:16px;">
+        <span style="font-size:0.75rem;color:var(--cyan);cursor:pointer;"
+          onclick="showScreen('forgot')">Forgot password?</span>
+      </div>
+      <button class="btn-primary" id="login-btn" onclick="loginUser()">
+        You're in. Let it rip. →
+      </button>
+      <div class="divider">or</div>
+      <button class="btn-ghost" onclick="showScreen('otp-request')">
+        ⚡ Login with OTP
+      </button>
+      <div class="switch-text">
+        New here? <span onclick="switchAuthTab('signup')">Join LOOP →</span>
+      </div>
+    </div>
+
+    <!-- ══ SIGNUP SCREEN ══ -->
+    <div class="screen" id="screen-signup">
+      <div class="form-group">
+        <label class="form-label">Display Name</label>
+        <input class="form-input" type="text" id="signup-name" placeholder="Your name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">SwipeID <span style="color:var(--cyan);">@</span></label>
+        <div class="input-wrap">
+          <input class="form-input" type="text" id="signup-swipeid"
+            placeholder="your.swipeid" oninput="checkSwipeID(this)" />
+          <span class="input-icon" id="swipeid-icon">📡</span>
+        </div>
+        <div class="swipeid-status" id="swipeid-status"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="signup-email" placeholder="your@email.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" id="signup-password"
+            placeholder="Min 8 chars, letters + numbers + symbols"
+            oninput="checkStrength(this)" />
+          <span class="input-icon" onclick="togglePass('signup-password', this)">👁</span>
+        </div>
+        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+        <div class="strength-label" id="strength-label"></div>
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="agree-terms" />
+        <label for="agree-terms">I agree to the <a style="color:var(--cyan);">Terms</a> and <a style="color:var(--cyan);">Privacy Policy</a></label>
+      </div>
+      <button class="btn-primary" id="signup-btn" onclick="signupUser()">
+        Feed the loop. →
+      </button>
+      <div class="switch-text">
+        Already looping? <span onclick="switchAuthTab('login')">Sign in →</span>
+      </div>
+    </div>
+
+    <!-- ══ OTP REQUEST SCREEN ══ -->
+    <div class="screen" id="screen-otp-request">
+      <div class="otp-title">Login with OTP</div>
+      <div class="otp-sub">Enter your email and we'll send a magic code.</div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="otp-email" placeholder="your@email.com"
+          onkeydown="if(event.key==='Enter') sendOTP()" />
+      </div>
+      <button class="btn-primary" onclick="sendOTP()">Send OTP →</button>
+      <button class="btn-ghost" onclick="showScreen('login')">← Back to login</button>
+    </div>
+
+    <!-- ══ OTP VERIFY SCREEN ══ -->
+    <div class="screen" id="screen-otp-verify">
+      <div class="otp-title">Enter your code</div>
+      <div class="otp-sub" id="otp-sent-to">
+        We sent a 6-digit code to <span id="otp-email-display"></span>
+      </div>
+      <div class="otp-row">
+        <input class="otp-box" maxlength="1" type="text" inputmode="numeric" oninput="otpInput(this,0)" />
+        <input class="otp-box" maxlength="1" type="text" inputmode="numeric" oninput="otpInput(this,1)" />
+        <input class="otp-box" maxlength="1" type="text" inputmode="numeric" oninput="otpInput(this,2)" />
+        <input class="otp-box" maxlength="1" type="text" inputmode="numeric" oninput="otpInput(this,3)" />
+        <input class="otp-box" maxlength="1" type="text" inputmode="numeric" oninput="otpInput(this,4)" />
+        <input class="otp-box" maxlength="1" type="text" inputmode="numeric" oninput="otpInput(this,5)" />
+      </div>
+      <div class="otp-resend">
+        Didn't get it? <span onclick="sendOTP()">Resend code</span>
+        <span id="otp-timer" style="color:var(--muted);"></span>
+      </div>
+      <button class="btn-primary" onclick="verifyOTP()">Verify & Enter Loop →</button>
+      <button class="btn-ghost" onclick="showScreen('otp-request')">← Change email</button>
+    </div>
+
+    <!-- ══ FORGOT PASSWORD SCREEN ══ -->
+    <div class="screen" id="screen-forgot">
+      <div class="otp-title">Reset Password</div>
+      <div class="otp-sub">Enter your email — we'll send a reset link.</div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="forgot-email" placeholder="your@email.com" />
+      </div>
+      <button class="btn-primary" onclick="resetPassword()">Send Reset Link →</button>
+      <button class="btn-ghost" onclick="showScreen('login')">← Back to login</button>
+    </div>
+
+    <!-- ══ SUCCESS SCREEN ══ -->
+    <div class="success-screen" id="screen-success">
+      <div class="success-icon">🌀</div>
+      <div class="success-title">You're in the loop.</div>
+      <div class="success-sub" id="success-msg">Welcome back. Let it rip.</div>
+      <button class="btn-primary" onclick="goToApp()" style="margin-top:8px;">
+        Enter LOOP →
+      </button>
+    </div>
+
+  </div><!-- /auth-card -->
+
+  <div class="policy-text">
+    By joining LOOP you agree to our <a>Terms of Service</a> and <a>Privacy Policy</a>.<br/>
+    Your SwipeID is permanent and visible to all loopers.
+  </div>
+
+</div><!-- /auth-shell -->
+
+<script>
+// ── SUPABASE INIT ──
+// Replace with your actual anon key from Supabase Settings → API
+const SUPABASE_URL = 'https://jgjpyskesqtfluyaiqot.supabase.co'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnanB5c2tlc3F0Zmx1eWFpcW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2Mzc3MjcsImV4cCI6MjA5ODIxMzcyN30.Bhjm7o7CeGVhyruFUbEP8vDX7zroRDglXtmptpOKaSQ'
+const { createClient } = supabase
+const db = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+// ── SCREEN MANAGEMENT ──
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'))
+  const target = document.getElementById('screen-' + name)
+  if (target) target.classList.add('active')
+}
+
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'))
+  event.target.classList.add('active')
+  showScreen(tab)
+}
+
+// ── TOAST ──
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.className = `toast show ${type}`
+  setTimeout(() => t.classList.remove('show'), 3000)
+}
+
+// ── TOGGLE PASSWORD VISIBILITY ──
+function togglePass(id, icon) {
+  const input = document.getElementById(id)
+  if (input.type === 'password') { input.type = 'text'; icon.textContent = '🙈'; }
+  else { input.type = 'password'; icon.textContent = '👁'; }
+}
+
+// ── PASSWORD STRENGTH ──
+function checkStrength(input) {
+  const val = input.value
+  const fill = document.getElementById('strength-fill')
+  const label = document.getElementById('strength-label')
+  let score = 0
+  if (val.length >= 8) score++
+  if (/[A-Z]/.test(val)) score++
+  if (/[0-9]/.test(val)) score++
+  if (/[^A-Za-z0-9]/.test(val)) score++
+  const levels = [
+    { w:'0%',   bg:'transparent', txt:'' },
+    { w:'25%',  bg:'#FF4D6D',     txt:'Weak — add numbers' },
+    { w:'50%',  bg:'#FF9500',     txt:'Okay — add symbols' },
+    { w:'75%',  bg:'#FFD700',     txt:'Good — almost there' },
+    { w:'100%', bg:'#22C55E',     txt:'Strong 🔥 — crushed it' },
+  ]
+  fill.style.width = levels[score].w
+  fill.style.background = levels[score].bg
+  label.textContent = levels[score].txt
+  label.style.color = levels[score].bg
+}
+
+// ── SWIPEID AVAILABILITY CHECK ──
+let swipeTimer = null
+async function checkSwipeID(input) {
+  const val = input.value.toLowerCase().replace(/[^a-z0-9._]/g, '')
+  input.value = val
+  const status = document.getElementById('swipeid-status')
+  const icon = document.getElementById('swipeid-icon')
+  if (val.length < 3) { status.textContent = ''; return; }
+  status.textContent = 'Checking...'
+  status.className = 'swipeid-status checking'
+  clearTimeout(swipeTimer)
+  swipeTimer = setTimeout(async () => {
+    const { data } = await db.from('users').select('swipe_id').eq('swipe_id', val)
+    if (data && data.length > 0) {
+      status.textContent = '✗ @' + val + ' is taken'
+      status.className = 'swipeid-status taken'
+      icon.textContent = '✗'
+      input.classList.add('error')
+    } else {
+      status.textContent = '✓ @' + val + ' is available'
+      status.className = 'swipeid-status available'
+      icon.textContent = '✓'
+      input.classList.remove('error')
+      input.classList.add('success')
+    }
+  }, 600)
+}
+
+// ── SIGNUP ──
+async function signupUser() {
+  const name     = document.getElementById('signup-name').value.trim()
+  const swipeid  = document.getElementById('signup-swipeid').value.trim()
+  const email    = document.getElementById('signup-email').value.trim()
+  const password = document.getElementById('signup-password').value
+  const agreed   = document.getElementById('agree-terms').checked
+
+  if (!name)     return showToast('Enter your display name', 'error')
+  if (!swipeid)  return showToast('Choose a SwipeID', 'error')
+  if (!email)    return showToast('Enter your email', 'error')
+  if (password.length < 8) return showToast('Password too short — min 8 chars', 'error')
+  if (!agreed)   return showToast('Agree to terms to join LOOP', 'error')
+
+  const btn = document.getElementById('signup-btn')
+  btn.innerHTML = '<span class="spinner"></span> Looping in...'
+  btn.disabled = true
+
+  try {
+    // Create auth user
+    const { data, error } = await db.auth.signUp({ email, password })
+    if (error) throw error
+
+    // Insert into users table
+    await db.from('users').insert({
+      id: data.user.id,
+      swipe_id: swipeid,
+      display_name: name,
+      tier: 'seed',
+      total_points: 0,
+      streak_count: 0,
+      created_at: new Date().toISOString()
+    })
+
+    // Save to localStorage
+    localStorage.setItem('loop_user', JSON.stringify({ id: data.user.id, swipe_id: swipeid, display_name: name }))
+
+    showSuccessScreen('Badge unlocked. No cap. Welcome to LOOP, @' + swipeid)
+  } catch (err) {
+    showToast(err.message || 'Something broke the loop.', 'error')
+    btn.innerHTML = 'Feed the loop. →'
+    btn.disabled = false
+  }
+}
+
+// ── LOGIN ──
+async function loginUser() {
+  const email    = document.getElementById('login-email').value.trim()
+  const password = document.getElementById('login-password').value
+
+  if (!email)    return showToast('Enter your email', 'error')
+  if (!password) return showToast('Enter your password', 'error')
+
+  const btn = document.getElementById('login-btn')
+  btn.innerHTML = '<span class="spinner"></span> Looping in...'
+  btn.disabled = true
+
+  try {
+    const { data, error } = await db.auth.signInWithPassword({ email, password })
+    if (error) throw error
+
+    // Update streak
+    await db.from('users').update({ last_login: new Date().toISOString() }).eq('id', data.user.id)
+    localStorage.setItem('loop_user', JSON.stringify({ id: data.user.id }))
+
+    showSuccessScreen("Back in the loop. Let it rip.")
+  } catch (err) {
+    showToast(err.message || 'Wrong code. Try again.', 'error')
+    btn.innerHTML = "You're in. Let it rip. →"
+    btn.disabled = false
+  }
+}
+
+// ── OTP SEND ──
+async function sendOTP() {
+  const email = document.getElementById('otp-email').value.trim()
+  if (!email) return showToast('Enter your email first', 'error')
+
+  try {
+    const { error } = await db.auth.signInWithOtp({ email })
+    if (error) throw error
+    document.getElementById('otp-email-display').textContent = email
+    showScreen('otp-verify')
+    showToast('OTP sent! Check your inbox.', 'success')
+    startOTPTimer()
+  } catch (err) {
+    showToast(err.message || 'Something broke the loop.', 'error')
+  }
+}
+
+// ── OTP VERIFY ──
+async function verifyOTP() {
+  const boxes = document.querySelectorAll('.otp-box')
+  const token = Array.from(boxes).map(b => b.value).join('')
+  const email = document.getElementById('otp-email').value.trim()
+
+  if (token.length < 6) return showToast('Enter all 6 digits', 'error')
+
+  try {
+    const { data, error } = await db.auth.verifyOtp({ email, token, type: 'email' })
+    if (error) throw error
+    localStorage.setItem('loop_user', JSON.stringify({ id: data.user.id }))
+    showSuccessScreen("Back in the loop. Let it rip.")
+  } catch (err) {
+    showToast('Wrong code. Try again.', 'error')
+  }
+}
+
+// ── OTP BOX AUTO ADVANCE ──
+function otpInput(el, idx) {
+  el.value = el.value.replace(/[^0-9]/g, '')
+  const boxes = document.querySelectorAll('.otp-box')
+  if (el.value && idx < 5) boxes[idx + 1].focus()
+  if (el.value.length === 0 && idx > 0) boxes[idx - 1].focus()
+}
+
+// OTP timer
+function startOTPTimer() {
+  let secs = 60
+  const el = document.getElementById('otp-timer')
+  const interval = setInterval(() => {
+    el.textContent = ` (${secs}s)`
+    secs--
+    if (secs < 0) { clearInterval(interval); el.textContent = ''; }
+  }, 1000)
+}
+
+// ── FORGOT PASSWORD ──
+async function resetPassword() {
+  const email = document.getElementById('forgot-email').value.trim()
+  if (!email) return showToast('Enter your email', 'error')
+
+  try {
+    const { error } = await db.auth.resetPasswordForEmail(email)
+    if (error) throw error
+    showToast('Reset link sent! Check your inbox.', 'success')
+    setTimeout(() => showScreen('login'), 2000)
+  } catch (err) {
+    showToast(err.message || 'Something broke the loop.', 'error')
+  }
+}
+
+// ── SUCCESS SCREEN ──
+function showSuccessScreen(msg) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'))
+  document.getElementById('success-msg').textContent = msg
+  document.getElementById('screen-success').classList.add('show')
+  // play chime
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)()
+    const notes = [523, 659, 784, 1047]
+    notes.forEach((freq, i) => {
+      const o = ctx.createOscillator()
+      const g = ctx.createGain()
+      o.connect(g); g.connect(ctx.destination)
+      o.frequency.value = freq
+      g.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.12)
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.3)
+      o.start(ctx.currentTime + i * 0.12)
+      o.stop(ctx.currentTime + i * 0.12 + 0.3)
+    })
+  } catch(e) {}
+}
+
+function goToApp() {
+  location.href = 'loop-app.html'
+}
+
+// ── AUTO REDIRECT IF LOGGED IN ──
+async function checkSession() {
+  const { data } = await db.auth.getSession()
+  if (data.session) goToApp()
+}
+checkSession()
+</script>
+</body>
+</html>

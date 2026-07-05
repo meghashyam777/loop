@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOOP — Reels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="loop-variables.css" />
+<link rel="stylesheet" href="loop-base.css" />
+<link rel="stylesheet" href="loop-components.css" />
+<link rel="stylesheet" href="loop-layout.css" />
+<link rel="stylesheet" href="loop-animations.css" />
+<style>
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #000;
+  font-family: 'DM Sans', sans-serif;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* ── REELS CONTAINER ── */
+.reels-container {
+  width: 100%;
+  max-width: 430px;
+  height: 100vh;
+  margin: 0 auto;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  position: relative;
+}
+.reels-container::-webkit-scrollbar { display: none; }
+
+/* ── SINGLE REEL ── */
+.reel {
+  width: 100%;
+  height: 100vh;
+  scroll-snap-align: start;
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  flex-shrink: 0;
+}
+
+/* Background gradient (replace with real video) */
+.reel-bg {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8rem;
+}
+.reel-1 { background: linear-gradient(160deg,#0a0a1e,#1a0a3e,#0d1a3e); }
+.reel-2 { background: linear-gradient(160deg,#1a0a0a,#3e0a1a,#1a0a2e); }
+.reel-3 { background: linear-gradient(160deg,#0a1a0a,#0a3e1a,#0a1a2e); }
+.reel-4 { background: linear-gradient(160deg,#1a1a0a,#3e2a0a,#2e1a0a); }
+.reel-5 { background: linear-gradient(160deg,#0a0a2e,#1a0a4e,#0a1a3e); }
+
+/* Dark overlay for text readability */
+.reel-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0,0,0,0.85) 0%,
+    rgba(0,0,0,0.2) 40%,
+    rgba(0,0,0,0.1) 70%,
+    rgba(0,0,0,0.4) 100%
+  );
+  z-index: 1;
+}
+
+/* ── TOP BAR (on reels) ── */
+.reel-topbar {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  z-index: 100;
+}
+.reel-logo {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem;
+  letter-spacing: 3px;
+  background: linear-gradient(135deg, #00F5FF, #A855F7);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.reel-tabs { display: flex; gap: 20px; }
+.reel-tab {
+  font-size: 0.88rem; font-weight: 600; color: rgba(255,255,255,0.5);
+  cursor: pointer; padding-bottom: 3px;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.reel-tab.active {
+  color: #fff;
+  border-bottom-color: #fff;
+}
+.reel-search {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; cursor: pointer; color: #fff;
+}
+
+/* ── BOTTOM INFO (per reel) ── */
+.reel-info {
+  position: absolute; bottom: 90px; left: 0; right: 72px;
+  padding: 0 16px; z-index: 2;
+}
+.reel-user {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+}
+.reel-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 2px solid #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1rem; color: #fff;
+  flex-shrink: 0;
+}
+.reel-username { font-size: 0.9rem; font-weight: 700; color: #fff; }
+.reel-tier {
+  font-family: 'Bebas Neue', sans-serif; font-size: 0.65rem;
+  letter-spacing: 1px; color: rgba(255,255,255,0.6);
+}
+.follow-btn {
+  padding: 4px 14px; border-radius: 99px;
+  border: 1.5px solid #fff; background: transparent;
+  color: #fff; font-size: 0.75rem; font-weight: 700;
+  cursor: pointer; font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s; white-space: nowrap;
+}
+.follow-btn:hover { background: rgba(255,255,255,0.15); }
+.follow-btn.following {
+  background: rgba(0,245,255,0.15);
+  border-color: #00F5FF; color: #00F5FF;
+}
+
+.reel-caption {
+  font-size: 0.84rem; color: #fff; line-height: 1.5;
+  margin-bottom: 8px;
+}
+.reel-caption .hashtag { color: #00F5FF; }
+
+.reel-sound {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 0.75rem; color: rgba(255,255,255,0.7);
+}
+.sound-disc {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: linear-gradient(135deg, #A855F7, #00F5FF);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem;
+  animation: discSpin 3s linear infinite;
+}
+@keyframes discSpin { to { transform: rotate(360deg); } }
+
+/* ── RIGHT ACTION BAR ── */
+.reel-actions {
+  position: absolute; right: 12px; bottom: 100px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 20px; z-index: 2;
+}
+.reel-action {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: pointer;
+}
+.reel-action-icon {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.12);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; transition: all 0.2s;
+}
+.reel-action-icon:hover { background: rgba(255,255,255,0.2); transform: scale(1.1); }
+.reel-action-icon.starred {
+  background: rgba(0,245,255,0.2);
+  border-color: #00F5FF;
+  filter: drop-shadow(0 0 8px #00F5FF);
+}
+.reel-action-count {
+  font-size: 0.68rem; color: #fff; font-weight: 600;
+}
+
+/* Avatar action (creator) */
+.creator-avatar-action {
+  position: relative; margin-bottom: 4px;
+}
+.creator-avatar-action .reel-avatar { width: 46px; height: 46px; font-size: 1.1rem; }
+.follow-dot {
+  position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%);
+  width: 20px; height: 20px; border-radius: 50%;
+  background: linear-gradient(135deg, #00F5FF, #A855F7);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; color: #000; font-weight: 900;
+  border: 2px solid #000; cursor: pointer;
+}
+
+/* ── PROGRESS DOTS ── */
+.reel-progress {
+  position: fixed; right: 8px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 5px; z-index: 100;
+}
+.progress-dot {
+  width: 3px; height: 20px; border-radius: 3px;
+  background: rgba(255,255,255,0.25); transition: all 0.3s;
+}
+.progress-dot.active {
+  background: #fff; height: 28px;
+}
+
+/* ── PAUSE INDICATOR ── */
+.pause-indicator {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(0,0,0,0.5); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem; z-index: 10;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s;
+}
+.pause-indicator.show { opacity: 1; }
+
+/* ── VIBE REACTION POPUP ── */
+.vibe-popup {
+  position: absolute; bottom: 200px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 10px; z-index: 50;
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 99px;
+  padding: 8px 16px;
+  opacity: 0; pointer-events: none;
+  transition: all 0.25s;
+}
+.vibe-popup.show { opacity: 1; pointer-events: all; }
+.vibe-btn {
+  font-size: 1.4rem; cursor: pointer;
+  transition: transform 0.15s;
+}
+.vibe-btn:hover { transform: scale(1.4); }
+
+/* ── RAW BADGE ── */
+.raw-badge {
+  display: inline-block; font-size: 0.6rem; font-weight: 700;
+  background: rgba(255,77,109,0.2); color: #FF4D6D;
+  border: 1px solid #FF4D6D; border-radius: 6px;
+  padding: 1px 6px; margin-left: 6px;
+  font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;
+  vertical-align: middle;
+}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  padding: 10px 20px 28px;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex; justify-content: space-around; align-items: center;
+  z-index: 100;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer; padding: 4px 10px; border-radius: 14px;
+  color: rgba(255,255,255,0.4); font-size: 0.58rem; font-weight: 600;
+  letter-spacing: 0.5px; text-transform: uppercase; transition: all 0.2s;
+}
+.nav-item .nav-icon { font-size: 1.3rem; }
+.nav-item.active { color: #00F5FF; }
+.nav-item.active .nav-icon { filter: drop-shadow(0 0 7px #00F5FF); }
+.nav-create {
+  width: 52px; height: 52px; border-radius: 16px;
+  background: linear-gradient(135deg, #00F5FF, #A855F7);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; cursor: pointer; margin-top: -24px;
+  box-shadow: 0 4px 24px rgba(0,245,255,0.35); color: #000;
+  transition: all 0.22s;
+}
+.nav-create:hover { transform: scale(1.1); }
+
+/* floating heart burst */
+@keyframes heartFloat {
+  0%   { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-120px) scale(0.5); opacity: 0; }
+}
+.heart-burst {
+  position: absolute; font-size: 2rem; pointer-events: none; z-index: 99;
+  animation: heartFloat 0.9s ease forwards;
+}
+
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="reel-topbar">
+  <div class="reel-logo">LOOP</div>
+  <div class="reel-tabs">
+    <div class="reel-tab" onclick="location.href='loop-app.html'">Feed</div>
+    <div class="reel-tab active">Reels</div>
+    <div class="reel-tab" onclick="location.href='loop-app.html'">Live</div>
+  </div>
+  <div class="reel-search">📡</div>
+</div>
+
+<!-- PROGRESS DOTS -->
+<div class="reel-progress" id="progressDots">
+  <div class="progress-dot active"></div>
+  <div class="progress-dot"></div>
+  <div class="progress-dot"></div>
+  <div class="progress-dot"></div>
+  <div class="progress-dot"></div>
+</div>
+
+<!-- REELS FEED -->
+<div class="reels-container" id="reelsContainer">
+
+  <!-- REEL 1 -->
+  <div class="reel" data-index="0">
+    <div class="reel-bg reel-1">🌌</div>
+    <div class="reel-overlay"></div>
+    <div class="pause-indicator" id="pause-0">⏸</div>
+
+    <div class="vibe-popup" id="vibe-0">
+      <div class="vibe-btn" onclick="sendVibe('🔥',0)">🔥</div>
+      <div class="vibe-btn" onclick="sendVibe('💀',0)">💀</div>
+      <div class="vibe-btn" onclick="sendVibe('👁️',0)">👁️</div>
+      <div class="vibe-btn" onclick="sendVibe('✨',0)">✨</div>
+      <div class="vibe-btn" onclick="sendVibe('🫶',0)">🫶</div>
+    </div>
+
+    <div class="reel-info">
+      <div class="reel-user">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#ff6b6b,#a855f7);">Z</div>
+        <div>
+          <div class="reel-username">@zero.gravity</div>
+          <div class="reel-tier">👑 LEGEND</div>
+        </div>
+        <button class="follow-btn" onclick="toggleFollow(this)">Loop In</button>
+      </div>
+      <div class="reel-caption">
+        caught the 3am signal, no edits just pure loop energy ✦
+        <span class="raw-badge">RAW 📸</span><br/>
+        <span class="hashtag">#looplife</span> <span class="hashtag">#nightmode</span>
+      </div>
+      <div class="reel-sound">
+        <div class="sound-disc">♪</div>
+        <span>original sound — zero.gravity</span>
+      </div>
+    </div>
+
+    <div class="reel-actions">
+      <div class="creator-avatar-action">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#ff6b6b,#a855f7);">Z</div>
+        <div class="follow-dot">+</div>
+      </div>
+      <div class="reel-action" onclick="toggleStar(this, 0)">
+        <div class="reel-action-icon">⭐</div>
+        <div class="reel-action-count" id="stars-0">2.4k</div>
+      </div>
+      <div class="reel-action" onclick="toggleVibe(0)">
+        <div class="reel-action-icon">✨</div>
+        <div class="reel-action-count">341</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">↗</div>
+        <div class="reel-action-count">Share</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">📌</div>
+        <div class="reel-action-count">Save</div>
+      </div>
+      <div class="reel-action" onclick="reportReel()">
+        <div class="reel-action-icon">⚠️</div>
+        <div class="reel-action-count">Report</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REEL 2 -->
+  <div class="reel" data-index="1">
+    <div class="reel-bg reel-2">🔥</div>
+    <div class="reel-overlay"></div>
+    <div class="pause-indicator" id="pause-1">⏸</div>
+
+    <div class="vibe-popup" id="vibe-1">
+      <div class="vibe-btn" onclick="sendVibe('🔥',1)">🔥</div>
+      <div class="vibe-btn" onclick="sendVibe('💀',1)">💀</div>
+      <div class="vibe-btn" onclick="sendVibe('👁️',1)">👁️</div>
+      <div class="vibe-btn" onclick="sendVibe('✨',1)">✨</div>
+      <div class="vibe-btn" onclick="sendVibe('🫶',1)">🫶</div>
+    </div>
+
+    <div class="reel-info">
+      <div class="reel-user">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#FFD700,#FF6B35);">K</div>
+        <div>
+          <div class="reel-username">@kriti_visuals</div>
+          <div class="reel-tier">🔥 GOLD</div>
+        </div>
+        <button class="follow-btn following">Looping ✓</button>
+      </div>
+      <div class="reel-caption">
+        painted the city loop by loop 🎨 every stroke is a signal<br/>
+        <span class="hashtag">#art</span> <span class="hashtag">#creator</span> <span class="hashtag">#loopgold</span>
+      </div>
+      <div class="reel-sound">
+        <div class="sound-disc">♪</div>
+        <span>loopbeat vol.3 — LOOP Music</span>
+      </div>
+    </div>
+
+    <div class="reel-actions">
+      <div class="creator-avatar-action">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#FFD700,#FF6B35);">K</div>
+        <div class="follow-dot" style="background:linear-gradient(135deg,#FFD700,#FF6B35);">✓</div>
+      </div>
+      <div class="reel-action" onclick="toggleStar(this, 1)">
+        <div class="reel-action-icon">⭐</div>
+        <div class="reel-action-count" id="stars-1">891</div>
+      </div>
+      <div class="reel-action" onclick="toggleVibe(1)">
+        <div class="reel-action-icon">✨</div>
+        <div class="reel-action-count">127</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">↗</div>
+        <div class="reel-action-count">Remix</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">📌</div>
+        <div class="reel-action-count">Save</div>
+      </div>
+      <div class="reel-action" onclick="reportReel()">
+        <div class="reel-action-icon">⚠️</div>
+        <div class="reel-action-count">Report</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REEL 3 -->
+  <div class="reel" data-index="2">
+    <div class="reel-bg reel-3">🌿</div>
+    <div class="reel-overlay"></div>
+    <div class="pause-indicator" id="pause-2">⏸</div>
+
+    <div class="vibe-popup" id="vibe-2">
+      <div class="vibe-btn" onclick="sendVibe('🔥',2)">🔥</div>
+      <div class="vibe-btn" onclick="sendVibe('💀',2)">💀</div>
+      <div class="vibe-btn" onclick="sendVibe('👁️',2)">👁️</div>
+      <div class="vibe-btn" onclick="sendVibe('✨',2)">✨</div>
+      <div class="vibe-btn" onclick="sendVibe('🫶',2)">🫶</div>
+    </div>
+
+    <div class="reel-info">
+      <div class="reel-user">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#00F5FF,#0066FF);">R</div>
+        <div>
+          <div class="reel-username">@rahul.exe</div>
+          <div class="reel-tier">💎 PLATINUM</div>
+        </div>
+        <button class="follow-btn" onclick="toggleFollow(this)">Loop In</button>
+      </div>
+      <div class="reel-caption">
+        late night code session hits different 💻⚡ the grind is the loop<br/>
+        <span class="hashtag">#tech</span> <span class="hashtag">#buildinpublic</span>
+      </div>
+      <div class="reel-sound">
+        <div class="sound-disc">♪</div>
+        <span>lofi.signal — rahul.exe</span>
+      </div>
+    </div>
+
+    <div class="reel-actions">
+      <div class="creator-avatar-action">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#00F5FF,#0066FF);">R</div>
+        <div class="follow-dot">+</div>
+      </div>
+      <div class="reel-action" onclick="toggleStar(this, 2)">
+        <div class="reel-action-icon">⭐</div>
+        <div class="reel-action-count" id="stars-2">1.1k</div>
+      </div>
+      <div class="reel-action" onclick="toggleVibe(2)">
+        <div class="reel-action-icon">✨</div>
+        <div class="reel-action-count">88</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">↗</div>
+        <div class="reel-action-count">Share</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">📌</div>
+        <div class="reel-action-count">Save</div>
+      </div>
+      <div class="reel-action" onclick="reportReel()">
+        <div class="reel-action-icon">⚠️</div>
+        <div class="reel-action-count">Report</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REEL 4 -->
+  <div class="reel" data-index="3">
+    <div class="reel-bg reel-4">☕</div>
+    <div class="reel-overlay"></div>
+    <div class="pause-indicator" id="pause-3">⏸</div>
+
+    <div class="vibe-popup" id="vibe-3">
+      <div class="vibe-btn" onclick="sendVibe('🔥',3)">🔥</div>
+      <div class="vibe-btn" onclick="sendVibe('💀',3)">💀</div>
+      <div class="vibe-btn" onclick="sendVibe('👁️',3)">👁️</div>
+      <div class="vibe-btn" onclick="sendVibe('✨',3)">✨</div>
+      <div class="vibe-btn" onclick="sendVibe('🫶',3)">🫶</div>
+    </div>
+
+    <div class="reel-info">
+      <div class="reel-user">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#FF4D6D,#A855F7);">S</div>
+        <div>
+          <div class="reel-username">@sneha.loops</div>
+          <div class="reel-tier">⚙️ BRONZE</div>
+        </div>
+        <button class="follow-btn" onclick="toggleFollow(this)">Loop In</button>
+      </div>
+      <div class="reel-caption">
+        morning ritual ☕ every loop starts with a sip<br/>
+        <span class="hashtag">#morning</span> <span class="hashtag">#vibes</span> <span class="hashtag">#looplife</span>
+      </div>
+      <div class="reel-sound">
+        <div class="sound-disc">♪</div>
+        <span>morning.wav — sneha.loops</span>
+      </div>
+    </div>
+
+    <div class="reel-actions">
+      <div class="creator-avatar-action">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#FF4D6D,#A855F7);">S</div>
+        <div class="follow-dot">+</div>
+      </div>
+      <div class="reel-action" onclick="toggleStar(this, 3)">
+        <div class="reel-action-icon">⭐</div>
+        <div class="reel-action-count" id="stars-3">445</div>
+      </div>
+      <div class="reel-action" onclick="toggleVibe(3)">
+        <div class="reel-action-icon">✨</div>
+        <div class="reel-action-count">62</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">↗</div>
+        <div class="reel-action-count">Share</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">📌</div>
+        <div class="reel-action-count">Save</div>
+      </div>
+      <div class="reel-action" onclick="reportReel()">
+        <div class="reel-action-icon">⚠️</div>
+        <div class="reel-action-count">Report</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REEL 5 -->
+  <div class="reel" data-index="4">
+    <div class="reel-bg reel-5">🌙</div>
+    <div class="reel-overlay"></div>
+    <div class="pause-indicator" id="pause-4">⏸</div>
+
+    <div class="vibe-popup" id="vibe-4">
+      <div class="vibe-btn" onclick="sendVibe('🔥',4)">🔥</div>
+      <div class="vibe-btn" onclick="sendVibe('💀',4)">💀</div>
+      <div class="vibe-btn" onclick="sendVibe('👁️',4)">👁️</div>
+      <div class="vibe-btn" onclick="sendVibe('✨',4)">✨</div>
+      <div class="vibe-btn" onclick="sendVibe('🫶',4)">🫶</div>
+    </div>
+
+    <div class="reel-info">
+      <div class="reel-user">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#A855F7,#00F5FF);">A</div>
+        <div>
+          <div class="reel-username">@arjun.signal</div>
+          <div class="reel-tier">🌙 SILVER</div>
+        </div>
+        <button class="follow-btn" onclick="toggleFollow(this)">Loop In</button>
+      </div>
+      <div class="reel-caption">
+        midnight loop, city never sleeps 🌙 neither do I<br/>
+        <span class="hashtag">#midnight</span> <span class="hashtag">#city</span> <span class="hashtag">#signal</span>
+      </div>
+      <div class="reel-sound">
+        <div class="sound-disc">♪</div>
+        <span>city.night — arjun.signal</span>
+      </div>
+    </div>
+
+    <div class="reel-actions">
+      <div class="creator-avatar-action">
+        <div class="reel-avatar" style="background:linear-gradient(135deg,#A855F7,#00F5FF);">A</div>
+        <div class="follow-dot">+</div>
+      </div>
+      <div class="reel-action" onclick="toggleStar(this, 4)">
+        <div class="reel-action-icon">⭐</div>
+        <div class="reel-action-count" id="stars-4">672</div>
+      </div>
+      <div class="reel-action" onclick="toggleVibe(4)">
+        <div class="reel-action-icon">✨</div>
+        <div class="reel-action-count">94</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">↗</div>
+        <div class="reel-action-count">Share</div>
+      </div>
+      <div class="reel-action">
+        <div class="reel-action-icon">📌</div>
+        <div class="reel-action-count">Save</div>
+      </div>
+      <div class="reel-action" onclick="reportReel()">
+        <div class="reel-action-icon">⚠️</div>
+        <div class="reel-action-count">Report</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /reels-container -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item" onclick="location.href='loop-app.html'">
+    <div class="nav-icon">⬡</div><span>Home</span>
+  </div>
+<div class="nav-item" onclick="location.href='messages.html'">
+  <div class="nav-icon">✨</div><span>Messages</span>
+</div>
+  <div class="nav-create" onclick="location.href='messages.html'">＋</div>
+  <div class="nav-item active">
+    <div class="nav-icon">⚡</div><span>Zaps</span>
+  </div>
+  <div class="nav-item" onclick="location.href='profile.html'">
+    <div class="nav-icon">◉</div><span>Profile</span>
+  </div>
+</nav>
+
+<script>
+  const container = document.getElementById('reelsContainer');
+  const dots = document.querySelectorAll('.progress-dot');
+  let currentReel = 0;
+  let isPaused = false;
+  let tapTimer = null;
+
+  // Update progress dots on scroll
+  container.addEventListener('scroll', () => {
+    const index = Math.round(container.scrollTop / window.innerHeight);
+    if (index !== currentReel) {
+      dots[currentReel].classList.remove('active');
+      currentReel = index;
+      dots[currentReel]?.classList.add('active');
+    }
+  });
+
+  // Single tap = pause, double tap = star
+  container.addEventListener('click', (e) => {
+    if (e.target.closest('.reel-actions') ||
+        e.target.closest('.reel-info') ||
+        e.target.closest('.follow-btn') ||
+        e.target.closest('.vibe-popup')) return;
+
+    if (tapTimer) {
+      clearTimeout(tapTimer);
+      tapTimer = null;
+      // double tap — star + heart burst
+      const reel = e.target.closest('.reel');
+      if (reel) {
+        const idx = reel.dataset.index;
+        const starBtn = reel.querySelector('.reel-action');
+        doubleTapStar(e, idx);
+      }
+    } else {
+      tapTimer = setTimeout(() => {
+        tapTimer = null;
+        // single tap — toggle pause indicator
+        isPaused = !isPaused;
+        const reel = document.querySelector(`.reel[data-index="${currentReel}"]`);
+        const indicator = reel?.querySelector('.pause-indicator');
+        if (indicator) {
+          indicator.classList.add('show');
+          setTimeout(() => indicator.classList.remove('show'), 700);
+        }
+      }, 220);
+    }
+  });
+
+  function doubleTapStar(e, idx) {
+    // heart burst animation
+    const burst = document.createElement('div');
+    burst.className = 'heart-burst';
+    burst.textContent = '⭐';
+    burst.style.left = (e.clientX - 20) + 'px';
+    burst.style.top  = (e.clientY - 20) + 'px';
+    document.body.appendChild(burst);
+    setTimeout(() => burst.remove(), 900);
+
+    // play chime
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.setValueAtTime(880, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+      g.gain.setValueAtTime(0.07, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      o.start(); o.stop(ctx.currentTime + 0.25);
+    } catch(e) {}
+  }
+
+  function toggleStar(btn, idx) {
+    const icon = btn.querySelector('.reel-action-icon');
+    icon.classList.toggle('starred');
+    icon.style.animation = 'none';
+    requestAnimationFrame(() => {
+      icon.style.animation = '';
+    });
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.setValueAtTime(660, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(990, ctx.currentTime + 0.1);
+      g.gain.setValueAtTime(0.07, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+      o.start(); o.stop(ctx.currentTime + 0.2);
+    } catch(e) {}
+  }
+
+  function toggleFollow(btn) {
+    if (btn.classList.contains('following')) {
+      btn.classList.remove('following');
+      btn.textContent = 'Loop In';
+    } else {
+      btn.classList.add('following');
+      btn.textContent = 'Looping ✓';
+    }
+  }
+
+  function toggleVibe(idx) {
+    const popup = document.getElementById('vibe-' + idx);
+    popup.classList.toggle('show');
+    setTimeout(() => popup.classList.remove('show'), 3000);
+  }
+
+  function sendVibe(emoji, idx) {
+    const burst = document.createElement('div');
+    burst.className = 'heart-burst';
+    burst.textContent = emoji;
+    burst.style.left = '50%';
+    burst.style.top  = '60%';
+    document.body.appendChild(burst);
+    setTimeout(() => burst.remove(), 900);
+    document.getElementById('vibe-' + idx).classList.remove('show');
+  }
+
+  function reportReel() {
+    alert('Reported. Gone. Like it never happened.');
+  }
+</script>
+</body>
+</html>

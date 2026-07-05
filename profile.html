@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOOP — Profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="loop-variables.css" />
+<link rel="stylesheet" href="loop-base.css" />
+<link rel="stylesheet" href="loop-components.css" />
+<link rel="stylesheet" href="loop-layout.css" />
+<link rel="stylesheet" href="loop-animations.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+
+/* ── PAGE BASE ── */
+body { background: var(--bg); }
+
+/* ── TOP BAR ── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px 12px;
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(8,8,16,0.85);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.back-btn {
+  width: 38px; height: 38px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1.1rem; color: var(--muted);
+  transition: all 0.2s;
+}
+.back-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.topbar-title {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 1rem; color: var(--text);
+}
+.topbar-actions { display: flex; gap: 8px; }
+
+/* ── PROFILE HERO ── */
+.profile-hero {
+  padding: 28px 20px 20px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 14px; text-align: center; position: relative;
+}
+
+/* Cover bg */
+.profile-cover {
+  position: absolute; top: 0; left: 0; right: 0; height: 120px;
+  background: linear-gradient(135deg, rgba(168,85,247,0.25), rgba(0,245,255,0.15));
+  border-bottom: 1px solid var(--border);
+}
+
+/* Avatar with animated legend ring */
+.avatar-wrap {
+  position: relative; width: 96px; height: 96px;
+  margin-top: 60px; z-index: 1;
+}
+.avatar-ring {
+  position: absolute; inset: -4px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--cyan), var(--violet), var(--gold), var(--cyan));
+  animation: ringRotate 3s linear infinite;
+  z-index: 0;
+}
+@keyframes ringRotate { to { transform: rotate(360deg); } }
+.avatar-inner {
+  position: absolute; inset: 3px; border-radius: 50%;
+  background: linear-gradient(135deg, #A855F7, #00F5FF);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.2rem; font-weight: 700; color: #fff;
+  z-index: 1; overflow: hidden;
+}
+.avatar-tier-icon {
+  position: absolute; bottom: 0; right: 0; z-index: 2;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--bg); border: 2px solid var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+}
+
+/* Name block */
+.profile-name {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 1.4rem; color: var(--text); z-index: 1;
+}
+.profile-swipeid {
+  font-size: 0.82rem; color: var(--cyan); z-index: 1;
+  font-weight: 600; letter-spacing: 0.5px;
+}
+.profile-bio {
+  font-size: 0.82rem; color: var(--muted); max-width: 260px;
+  line-height: 1.5; z-index: 1;
+}
+
+/* ── TIER CARD ── */
+.tier-card {
+  margin: 0 14px 14px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+}
+.tier-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.tier-left { display: flex; align-items: center; gap: 10px; }
+.tier-icon-big { font-size: 1.8rem; }
+.tier-name {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem;
+  letter-spacing: 2px; color: var(--text);
+}
+.tier-sub { font-size: 0.68rem; color: var(--muted); margin-top: 1px; }
+.tier-pts {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem;
+  color: var(--cyan); letter-spacing: 2px;
+}
+.tier-pts-label { font-size: 0.62rem; color: var(--muted); text-align: right; }
+.progress-track {
+  height: 6px; background: rgba(255,255,255,0.07);
+  border-radius: 99px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1);
+}
+.progress-labels {
+  display: flex; justify-content: space-between; margin-top: 5px;
+}
+.progress-labels span { font-size: 0.6rem; color: var(--muted); }
+
+/* ── STATS ROW ── */
+.stats-row {
+  display: flex; margin: 0 14px 14px;
+  border-radius: 16px; overflow: hidden;
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+}
+.stat-item {
+  flex: 1; padding: 14px 8px; text-align: center;
+  border-right: 1px solid var(--border);
+  cursor: pointer; transition: background 0.2s;
+}
+.stat-item:last-child { border-right: none; }
+.stat-item:hover { background: rgba(255,255,255,0.04); }
+.stat-num {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem;
+  color: var(--cyan); letter-spacing: 1px; display: block;
+}
+.stat-label {
+  font-size: 0.62rem; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1px; margin-top: 2px;
+}
+
+/* ── ACTION BUTTONS ── */
+.profile-actions {
+  display: flex; gap: 8px; padding: 0 14px 14px;
+}
+.btn-edit {
+  flex: 1; padding: 10px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  color: #000; font-weight: 700; font-size: 0.85rem;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer; border: none; transition: all 0.2s;
+}
+.btn-edit:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-share {
+  width: 44px; height: 44px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; cursor: pointer; color: var(--muted);
+  transition: all 0.2s;
+}
+.btn-share:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* ── STREAK ROW ── */
+.streak-row {
+  display: flex; gap: 8px; padding: 0 14px 16px; align-items: center;
+}
+.streak-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.25);
+  border-radius: 99px; padding: 5px 14px;
+  font-size: 0.78rem; font-weight: 600; color: var(--gold);
+}
+.daily-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(0,245,255,0.08); border: 1px solid rgba(0,245,255,0.2);
+  border-radius: 99px; padding: 5px 14px;
+  font-size: 0.78rem; font-weight: 600; color: var(--cyan);
+}
+
+/* ── SECTION HEAD ── */
+.section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 14px 10px;
+}
+.section-title {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: 0.95rem; color: var(--text);
+}
+.section-link { font-size: 0.75rem; color: var(--cyan); cursor: pointer; }
+
+/* ── BADGES ── */
+.badges-scroll {
+  display: flex; gap: 10px; padding: 0 14px 16px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.badges-scroll::-webkit-scrollbar { display: none; }
+.badge-card {
+  flex-shrink: 0; width: 80px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px; padding: 12px 8px; border-radius: 16px;
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border); cursor: pointer;
+  transition: all 0.2s;
+}
+.badge-card:hover { border-color: var(--cyan); transform: translateY(-3px); }
+.badge-card.earned { border-color: rgba(168,85,247,0.4); }
+.badge-icon { font-size: 1.8rem; }
+.badge-name {
+  font-size: 0.58rem; color: var(--muted); text-align: center;
+  font-weight: 600; line-height: 1.3;
+}
+.badge-card.earned .badge-name { color: var(--violet); }
+.badge-locked { opacity: 0.4; filter: grayscale(1); }
+
+/* ── PROFILE TABS ── */
+.profile-tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+  margin: 0 14px 2px; gap: 0;
+}
+.p-tab {
+  flex: 1; padding: 10px 4px; text-align: center;
+  font-size: 0.78rem; font-weight: 600; color: var(--muted);
+  cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.p-tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+.p-tab:hover { color: var(--text-2); }
+
+/* ── BENTO GRID ── */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px; padding: 10px 14px 100px;
+}
+.bento-cell {
+  aspect-ratio: 1/1; border-radius: 10px; overflow: hidden;
+  background: rgba(255,255,255,0.04); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; position: relative;
+  border: 1px solid var(--border);
+  transition: opacity 0.2s;
+}
+.bento-cell:hover { opacity: 0.8; }
+.bento-cell.span-2 {
+  grid-column: span 2; grid-row: span 2;
+  aspect-ratio: unset;
+}
+.bento-cell img { width: 100%; height: 100%; object-fit: cover; }
+.bento-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0); transition: background 0.2s;
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; opacity: 0;
+}
+.bento-cell:hover .bento-overlay {
+  background: rgba(0,0,0,0.5); opacity: 1;
+}
+.bento-stat { font-size: 0.72rem; color: #fff; font-weight: 600; }
+
+/* points trail dots */
+.tier-trail {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-top: 8px; gap: 4px;
+}
+.trail-dot {
+  flex: 1; height: 3px; border-radius: 3px;
+  background: rgba(255,255,255,0.08);
+  transition: background 0.3s;
+}
+.trail-dot.done { background: var(--cyan); }
+.trail-dot.current {
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  padding: 10px 20px 28px;
+  background: rgba(8,8,16,0.88);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-around; align-items: center;
+  z-index: 100;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer; padding: 4px 10px; border-radius: 14px;
+  color: var(--muted); font-size: 0.58rem; font-weight: 600;
+  letter-spacing: 0.5px; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.nav-item .nav-icon { font-size: 1.3rem; }
+.nav-item.active { color: var(--cyan); }
+.nav-item.active .nav-icon { filter: drop-shadow(0 0 7px var(--cyan)); }
+.nav-create {
+  width: 52px; height: 52px; border-radius: 16px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; cursor: pointer; margin-top: -24px;
+  box-shadow: 0 4px 24px rgba(0,245,255,0.35); color: #000;
+  transition: all 0.22s;
+}
+.nav-create:hover { transform: scale(1.1); }
+
+/* ── TIER REVEAL OVERLAY ── */
+.tier-reveal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.94);
+  z-index: 999; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 18px;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.tier-reveal.show { opacity: 1; pointer-events: all; }
+.reveal-icon { font-size: 7rem; animation: badgePop 0.6s var(--ease) 0.2s both; }
+@keyframes badgePop {
+  0%   { transform: scale(0) rotate(-15deg); opacity: 0; }
+  60%  { transform: scale(1.2) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.reveal-title {
+  font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem;
+  letter-spacing: 5px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.reveal-sub { font-size: 0.85rem; color: var(--muted); }
+.reveal-close {
+  margin-top: 10px; padding: 10px 32px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  color: #000; font-weight: 700; font-size: 0.9rem;
+  cursor: pointer; border: none; font-family: 'DM Sans', sans-serif;
+}
+
+</style>
+</head>
+<body>
+
+<!-- BLOBS -->
+<div class="blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<!-- TIER REVEAL OVERLAY -->
+<div class="tier-reveal" id="tierReveal">
+  <div class="reveal-icon">👑</div>
+  <div class="reveal-title">LEGEND UNLOCKED</div>
+  <div class="reveal-sub">You've reached the top of the loop.</div>
+  <button class="reveal-close" onclick="document.getElementById('tierReveal').classList.remove('show')">
+    Let it rip →
+  </button>
+</div>
+
+<div class="app-shell">
+  <div class="scroll-content">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="back-btn" onclick="location.href='loop-app.html'">←</div>
+      <div class="topbar-title">@megha.loops</div>
+      <div class="topbar-actions">
+        <div class="back-btn">⋯</div>
+      </div>
+    </div>
+
+    <!-- PROFILE HERO -->
+    <div class="profile-hero">
+      <div class="profile-cover"></div>
+
+      <div class="avatar-wrap">
+        <div class="avatar-ring"></div>
+        <div class="avatar-inner">M</div>
+        <div class="avatar-tier-icon">⚙️</div>
+      </div>
+
+      <div class="profile-name">Megha</div>
+      <div class="profile-swipeid">@megha.loops</div>
+      <div class="profile-bio">feeding the loop one post at a time 🌀 bronze → legend grind</div>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div class="profile-actions">
+      <button class="btn-edit">✏️ Edit Profile</button>
+      <div class="btn-share" title="Share profile">↗</div>
+      <div class="btn-share" title="Settings" onclick="location.href='#'">⚙</div>
+    </div>
+
+    <!-- STREAK ROW -->
+    <div class="streak-row">
+      <div class="streak-chip">⚡ 7 Day Streak</div>
+      <div class="daily-chip">📸 4/5 pts today</div>
+    </div>
+
+    <!-- TIER CARD -->
+    <div class="tier-card">
+      <div class="tier-row">
+        <div class="tier-left">
+          <div class="tier-icon-big">⚙️</div>
+          <div>
+            <div class="tier-name">Bronze</div>
+            <div class="tier-sub">Next: 🌙 Silver at 5,000 pts</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div class="tier-pts">3,240</div>
+          <div class="tier-pts-label">total points</div>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:65%;"></div>
+      </div>
+      <div class="progress-labels">
+        <span>⚙️ 1,000</span>
+        <span>1,760 pts to go</span>
+        <span>🌙 5,000</span>
+      </div>
+      <!-- tier trail -->
+      <div class="tier-trail">
+        <div class="trail-dot done"></div>
+        <div class="trail-dot done"></div>
+        <div class="trail-dot current"></div>
+        <div class="trail-dot"></div>
+        <div class="trail-dot"></div>
+        <div class="trail-dot"></div>
+      </div>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="stats-row">
+      <div class="stat-item">
+        <span class="stat-num">142</span>
+        <div class="stat-label">Posts</div>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">2.4k</span>
+        <div class="stat-label">Loopers</div>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">891</span>
+        <div class="stat-label">Looping</div>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">#12</span>
+        <div class="stat-label">District</div>
+      </div>
+    </div>
+
+    <!-- BADGES -->
+    <div class="section-head">
+      <div class="section-title">🏅 Badges</div>
+      <div class="section-link">See all →</div>
+    </div>
+    <div class="badges-scroll">
+      <div class="badge-card earned">
+        <div class="badge-icon">⚡</div>
+        <div class="badge-name">Daily Active Hero</div>
+      </div>
+      <div class="badge-card earned">
+        <div class="badge-icon">🌀</div>
+        <div class="badge-name">First Loop</div>
+      </div>
+      <div class="badge-card earned">
+        <div class="badge-icon">🔗</div>
+        <div class="badge-name">Connector</div>
+      </div>
+      <div class="badge-card badge-locked">
+        <div class="badge-icon">🎨</div>
+        <div class="badge-name">Top Creator</div>
+      </div>
+      <div class="badge-card badge-locked">
+        <div class="badge-icon">🌊</div>
+        <div class="badge-name">Viral Winner</div>
+      </div>
+      <div class="badge-card badge-locked">
+        <div class="badge-icon">👑</div>
+        <div class="badge-name">Legend</div>
+      </div>
+    </div>
+
+    <!-- PROFILE TABS -->
+    <div class="profile-tabs">
+      <div class="p-tab active" onclick="switchTab(this,'posts')">⊞ Posts</div>
+      <div class="p-tab" onclick="switchTab(this,'reels')">▶ Reels</div>
+      <div class="p-tab" onclick="switchTab(this,'starred')">⭐ Starred</div>
+      <div class="p-tab" onclick="switchTab(this,'qna')">✨ Q&A</div>
+    </div>
+
+    <!-- BENTO GRID — POSTS -->
+    <div class="bento-grid" id="tab-posts">
+      <div class="bento-cell span-2" style="background:linear-gradient(135deg,#1a1a3e,#2d1b5e);">
+        🌌
+        <div class="bento-overlay">
+          <span class="bento-stat">⭐ 2.4k</span>
+          <span class="bento-stat">✨ 341</span>
+        </div>
+      </div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#0d2137,#1a3a5c);">
+        🌊
+        <div class="bento-overlay"><span class="bento-stat">⭐ 891</span></div>
+      </div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#1e0d37,#3d1a6e);">
+        ⚡
+        <div class="bento-overlay"><span class="bento-stat">⭐ 1.1k</span></div>
+      </div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#0d2614,#1a4a2e);">
+        🌿
+        <div class="bento-overlay"><span class="bento-stat">⭐ 445</span></div>
+      </div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#2d1500,#5c2e00);">
+        🔥
+        <div class="bento-overlay"><span class="bento-stat">⭐ 672</span></div>
+      </div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#1a0d2e,#2d1b4e);">
+        🎨
+        <div class="bento-overlay"><span class="bento-stat">⭐ 334</span></div>
+      </div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#0d1e2e,#1a3a4e);">
+        🌙
+        <div class="bento-overlay"><span class="bento-stat">⭐ 218</span></div>
+      </div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#2e1a0d,#4e3000);">
+        ☕
+        <div class="bento-overlay"><span class="bento-stat">⭐ 156</span></div>
+      </div>
+    </div>
+
+    <!-- REELS TAB (hidden by default) -->
+    <div class="bento-grid" id="tab-reels" style="display:none;">
+      <div class="bento-cell" style="background:linear-gradient(135deg,#1a0d2e,#3d1a6e);aspect-ratio:9/16;">▶</div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#0d2137,#1a3a5c);aspect-ratio:9/16;">▶</div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#1e0d37,#2d1b5e);aspect-ratio:9/16;">▶</div>
+    </div>
+
+    <!-- STARRED TAB -->
+    <div class="bento-grid" id="tab-starred" style="display:none;">
+      <div class="bento-cell" style="background:linear-gradient(135deg,#1a1a0d,#3a3a1a);">⭐</div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#0d1a1a,#1a3a3a);">⭐</div>
+      <div class="bento-cell" style="background:linear-gradient(135deg,#1a0d1a,#3a1a3a);">⭐</div>
+    </div>
+
+    <!-- Q&A TAB -->
+    <div style="display:none;padding:14px;" id="tab-qna">
+      <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px;">
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:6px;">Anonymous asked</div>
+        <div style="font-size:0.85rem;color:var(--text);margin-bottom:8px;">"What camera do you use for your shots?"</div>
+        <div style="font-size:0.82rem;color:var(--cyan);">Just my phone — it's all about the timing 📱✨</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.04);border:1px dashed rgba(0,245,255,0.2);border-radius:16px;padding:14px;text-align:center;">
+        <div style="font-size:0.8rem;color:var(--muted);">Ask me anything 👇</div>
+        <input placeholder="Type your question..." style="width:100%;margin-top:8px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-size:0.82rem;" />
+      </div>
+    </div>
+
+  </div><!-- /scroll-content -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item" onclick="location.href='loop-app.html'">
+    <div class="nav-icon">⬡</div><span>Home</span>
+  </div>
+  <div class="nav-item" onclick="location.href='messages.html'">
+    <div class="nav-icon">✨</div><span>Messages</span>
+  </div>
+  <div class="nav-create" onclick="location.href='create-post.html'">＋</div>
+  <div class="nav-item" onclick="location.href='reels.html'">
+    <div class="nav-icon">⚡</div><span>Zaps</span>
+  </div>
+  <div class="nav-item active">
+    <div class="nav-icon">◉</div><span>Profile</span>
+  </div>
+</nav>
+
+<script>
+function switchTab(el, tab) {
+  document.querySelectorAll('.p-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['posts','reels','starred','qna'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.style.display = 'none';
+  });
+  const target = document.getElementById('tab-' + tab);
+  if (target) target.style.display = tab === 'qna' ? 'block' : 'grid';
+}
+
+// Show tier reveal on load (demo — remove in production)
+// setTimeout(() => document.getElementById('tierReveal').classList.add('show'), 1500);
+// ── SUPABASE ──
+const SUPABASE_URL = 'https://jgjpyskesqtfluyaiqot.supabase.co'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnanB5c2tlc3F0Zmx1eWFpcW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2Mzc3MjcsImV4cCI6MjA5ODIxMzcyN30.Bhjm7o7CeGVhyruFUbEP8vDX7zroRDglXtmptpOKaSQ'
+const { createClient } = supabase
+const db = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+async function loadProfile() {
+  const user = JSON.parse(localStorage.getItem('loop_user') || '{}')
+  if (!user.id) { location.href = 'auth.html'; return; }
+
+  // Get user data
+  const { data: userData } = await db
+    .from('users')
+    .select('*')
+    .eq('id', user.id)
+    .single()
+
+  if (!userData) return
+
+  // Update name and swipeid
+  document.querySelector('.profile-name').textContent = userData.display_name || 'Looper'
+  document.querySelector('.profile-swipeid').textContent = '@' + userData.swipe_id
+  document.querySelector('.topbar-title').textContent = '@' + userData.swipe_id
+
+  // Update tier
+  const tierEmoji = { seed:'🌱', bronze:'⚙️', silver:'🌙', gold:'🔥', platinum:'💎', legend:'👑' }
+  const tier = userData.tier || 'seed'
+  const pts = userData.total_points || 0
+  document.querySelector('.tier-name').textContent = tier.toUpperCase()
+  document.querySelector('.tier-pts').textContent = pts.toLocaleString()
+  document.querySelector('.tier-icon-big').textContent = tierEmoji[tier]
+
+  // Update streak
+  document.querySelector('.streak-chip').innerHTML = `⚡ ${userData.streak_count || 0} Day Streak`
+
+  // Get real post count
+  const { count: postCount } = await db
+    .from('posts')
+    .select('*', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+
+  document.querySelector('.stat-num').textContent = postCount || 0
+
+  // Load real posts into bento grid
+  const { data: posts } = await db
+    .from('posts')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(9)
+
+  if (posts && posts.length > 0) {
+    const grid = document.getElementById('tab-posts')
+    grid.innerHTML = ''
+    posts.forEach(post => {
+      const cell = document.createElement('div')
+      cell.className = 'bento-cell'
+      cell.innerHTML = `
+        <img src="${post.image_url}" style="width:100%;height:100%;object-fit:cover;" />
+        <div class="bento-overlay">
+          <span class="bento-stat">⭐ ${post.stars_count || 0}</span>
+        </div>`
+      grid.appendChild(cell)
+    })
+  }
+}
+
+loadProfile()
+</script>
+</body>
+</html>

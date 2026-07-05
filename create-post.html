@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOOP — Drop It</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#080810; --surface:rgba(255,255,255,0.05);
+  --border:rgba(255,255,255,0.08); --cyan:#00F5FF;
+  --violet:#A855F7; --gold:#FFD700; --text:#F0F0FF;
+  --muted:#6B6B8A; --danger:#FF4D6D; --success:#22C55E;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:0.35;}
+
+.blob{position:fixed;border-radius:50%;filter:blur(80px);opacity:0.15;pointer-events:none;animation:blobFloat 14s ease-in-out infinite;}
+.blob-1{width:400px;height:400px;background:var(--violet);top:-100px;left:-100px;}
+.blob-2{width:300px;height:300px;background:var(--cyan);bottom:-80px;right:-80px;animation-delay:-6s;}
+@keyframes blobFloat{0%,100%{transform:translate(0,0);}50%{transform:translate(20px,-20px);}}
+
+/* TYPE SELECTOR */
+.type-selector {
+  display: flex; gap: 8px; padding: 16px 16px 0;
+}
+.type-btn {
+  flex: 1; padding: 10px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--muted); font-size: 0.85rem; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; text-align: center;
+  font-family: 'DM Sans', sans-serif;
+}
+.type-btn.active {
+  background: linear-gradient(135deg, rgba(0,245,255,0.15), rgba(168,85,247,0.15));
+  border-color: var(--cyan); color: var(--cyan);
+}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px;position:sticky;top:0;z-index:100;background:rgba(8,8,16,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.topbar-title{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:3px;background:linear-gradient(135deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.icon-btn{width:38px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;color:var(--muted);transition:all 0.2s;}
+.icon-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+.main{max-width:430px;margin:0 auto;padding:16px 16px 100px;position:relative;z-index:1;}
+
+/* UPLOAD AREA */
+.upload-area{width:100%;border-radius:20px;border:2px dashed var(--border);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;margin-bottom:14px;}
+.upload-area.photo-area { aspect-ratio: 1/1; }
+.upload-area.video-area { aspect-ratio: 9/16; max-height: 400px; }
+.upload-area:hover{border-color:var(--cyan);background:rgba(0,245,255,0.04);}
+.upload-area.has-media{border-style:solid;border-color:var(--cyan);}
+.upload-icon{font-size:3rem;opacity:0.5;}
+.upload-text{font-size:0.85rem;color:var(--muted);text-align:center;line-height:1.5;}
+.upload-text span{color:var(--cyan);font-weight:600;}
+.preview-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;}
+.preview-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;}
+.upload-area.has-media .preview-img,
+.upload-area.has-media .preview-vid{display:block;}
+.upload-area.has-media .upload-icon,
+.upload-area.has-media .upload-text{display:none;}
+.change-media{position:absolute;bottom:12px;right:12px;background:rgba(0,0,0,0.6);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:0.72rem;color:#fff;cursor:pointer;display:none;}
+.upload-area.has-media .change-media{display:block;}
+
+/* VIDEO DURATION BADGE */
+.vid-duration {
+  position: absolute; top: 12px; left: 12px;
+  background: rgba(0,0,0,0.7); border-radius: 8px;
+  padding: 3px 8px; font-size: 0.72rem; color: #fff;
+  font-weight: 600; display: none;
+}
+.upload-area.has-media.is-video .vid-duration { display: block; }
+
+input[type="file"]{display:none;}
+
+/* DAILY LIMIT */
+.daily-limit{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:rgba(0,245,255,0.06);border:1px solid rgba(0,245,255,0.15);margin-bottom:14px;}
+.limit-label{font-size:0.75rem;color:var(--muted);}
+.limit-count{font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--cyan);letter-spacing:1px;}
+.limit-dots{display:flex;gap:4px;}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.1);}
+.dot.used{background:var(--cyan);}
+
+/* FORM */
+.form-group{margin-bottom:14px;}
+.form-label{display:block;font-size:0.72rem;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+.form-input,.form-textarea{width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:14px;padding:12px 16px;color:var(--text);font-size:0.88rem;font-family:'DM Sans',sans-serif;transition:all 0.2s;}
+.form-input::placeholder,.form-textarea::placeholder{color:var(--muted);}
+.form-input:focus,.form-textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,245,255,0.1);}
+.form-textarea{resize:none;min-height:80px;line-height:1.5;}
+
+/* AUDIENCE */
+.audience-row{display:flex;gap:8px;margin-bottom:14px;}
+.audience-btn{flex:1;padding:9px 4px;text-align:center;font-size:0.78rem;font-weight:600;cursor:pointer;border-radius:12px;border:1px solid var(--border);color:var(--muted);transition:all 0.2s;}
+.audience-btn.active{background:rgba(0,245,255,0.1);border-color:var(--cyan);color:var(--cyan);}
+
+/* HASHTAG */
+.hashtag-wrap{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:14px;min-height:48px;cursor:text;}
+.hashtag-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(0,245,255,0.1);border:1px solid rgba(0,245,255,0.2);border-radius:99px;padding:3px 10px;font-size:0.75rem;color:var(--cyan);}
+.hashtag-chip span{cursor:pointer;color:var(--muted);}
+.hashtag-input{border:none;background:transparent;color:var(--text);font-size:0.82rem;font-family:'DM Sans',sans-serif;min-width:80px;flex:1;}
+.hashtag-input:focus{outline:none;}
+
+/* POINTS */
+.points-preview{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:rgba(255,215,0,0.06);border:1px solid rgba(255,215,0,0.15);margin-bottom:16px;}
+.pts-icon{font-size:1.4rem;}
+.pts-info{flex:1;}
+.pts-title{font-size:0.82rem;font-weight:600;color:var(--text);}
+.pts-sub{font-size:0.7rem;color:var(--muted);margin-top:1px;}
+.pts-value{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--gold);letter-spacing:1px;}
+
+/* BUTTONS */
+.btn-post{width:100%;padding:14px;background:linear-gradient(135deg,var(--cyan),var(--violet));border:none;border-radius:16px;color:#000;font-weight:800;font-size:1rem;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.2s;letter-spacing:0.5px;}
+.btn-post:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(0,245,255,0.35);}
+.btn-post:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+
+/* PROGRESS */
+.upload-progress{height:4px;background:rgba(255,255,255,0.07);border-radius:4px;overflow:hidden;margin-bottom:12px;display:none;}
+.upload-progress.show{display:block;}
+.upload-progress-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:4px;width:0%;transition:width 0.3s;}
+
+/* TOAST */
+.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:14px;font-size:0.82rem;font-weight:600;backdrop-filter:blur(12px);background:rgba(15,15,28,0.95);border:1px solid var(--border);z-index:9998;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity 0.3s;}
+.toast.show{opacity:1;}
+.toast.success{border-color:var(--success);color:var(--success);}
+.toast.error{border-color:var(--danger);color:var(--danger);}
+.toast.info{border-color:var(--cyan);color:var(--cyan);}
+
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid rgba(0,0,0,0.2);border-top-color:#000;animation:spin 0.7s linear infinite;display:inline-block;margin-right:6px;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* SUCCESS */
+.success-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:500;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+.success-overlay.show{display:flex;}
+.success-icon{font-size:5rem;animation:pop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;}
+@keyframes pop{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
+.success-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:3px;background:linear-gradient(135deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.success-sub{font-size:0.82rem;color:var(--muted);}
+.btn-continue{margin-top:8px;padding:12px 32px;border-radius:14px;background:linear-gradient(135deg,var(--cyan),var(--violet));border:none;color:#000;font-weight:800;font-size:0.95rem;cursor:pointer;font-family:'DM Sans',sans-serif;}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;padding:10px 20px 28px;background:rgba(8,8,16,0.88);backdrop-filter:blur(24px);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;z-index:100;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 10px;border-radius:14px;color:var(--muted);font-size:0.58rem;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;transition:all 0.2s;}
+.nav-item .nav-icon{font-size:1.3rem;}
+.nav-item.active{color:var(--cyan);}
+.nav-create{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:flex;align-items:center;justify-content:center;font-size:1.6rem;cursor:pointer;margin-top:-24px;box-shadow:0 4px 24px rgba(0,245,255,0.35);color:#000;transition:all 0.22s;}
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="toast" id="toast"></div>
+
+<!-- SUCCESS OVERLAY -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-icon" id="successIcon">🌀</div>
+  <div class="success-title" id="successTitle">Dropped into the loop.</div>
+  <div class="success-sub" id="successPts">You earned +1 point!</div>
+  <button class="btn-continue" onclick="location.href='loop-app.html'">Back to feed →</button>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="icon-btn" onclick="location.href='loop-app.html'">←</div>
+  <div class="topbar-title">Drop It</div>
+  <div class="icon-btn" onclick="submitPost()">↗</div>
+</div>
+
+<div style="max-width:430px;margin:0 auto;position:relative;z-index:1;">
+
+  <!-- TYPE SELECTOR -->
+  <div class="type-selector">
+    <div class="type-btn active" id="btn-photo" onclick="switchType('photo')">📸 Photo</div>
+    <div class="type-btn" id="btn-video" onclick="switchType('video')">🎬 Reel</div>
+  </div>
+
+</div>
+
+<div class="main">
+
+  <!-- UPLOAD AREA — PHOTO -->
+  <div class="upload-area photo-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon" id="uploadIcon">📸</div>
+    <div class="upload-text" id="uploadText">Tap to <span>feed the loop</span><br/>JPG, PNG, WEBP — max 10MB</div>
+    <img class="preview-img" id="previewImg" />
+    <video class="preview-vid" id="previewVid" muted playsinline loop></video>
+    <div class="vid-duration" id="vidDuration">0:00</div>
+    <div class="change-media" onclick="event.stopPropagation();document.getElementById('fileInput').click()">✏️ Change</div>
+  </div>
+  <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(this)" />
+
+  <!-- DAILY LIMIT -->
+  <div class="daily-limit">
+    <div>
+      <div class="limit-label">Daily point limit</div>
+      <div class="limit-count" id="limitCount">0 / 5 pts used today</div>
+    </div>
+    <div class="limit-dots" id="limitDots">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+
+  <!-- CAPTION -->
+  <div class="form-group">
+    <label class="form-label" id="captionLabel">Caption</label>
+    <textarea class="form-textarea" id="caption" placeholder="What's the vibe? Drop your caption..."></textarea>
+  </div>
+
+  <!-- HASHTAGS -->
+  <div class="form-group">
+    <label class="form-label">Hashtags</label>
+    <div class="hashtag-wrap" id="hashtagWrap" onclick="document.getElementById('hashtagInput').focus()">
+      <input class="hashtag-input" id="hashtagInput" placeholder="Add hashtag + press Enter"
+        onkeydown="addHashtag(event)" />
+    </div>
+  </div>
+
+  <!-- AUDIENCE -->
+  <div class="form-group">
+    <label class="form-label">Who can see this?</label>
+    <div class="audience-row">
+      <div class="audience-btn active" onclick="selectAudience(this,'public')">🌏 Public</div>
+      <div class="audience-btn" onclick="selectAudience(this,'friends')">👥 Friends</div>
+      <div class="audience-btn" onclick="selectAudience(this,'private')">🔒 Private</div>
+    </div>
+  </div>
+
+  <!-- POINTS PREVIEW -->
+  <div class="points-preview">
+    <div class="pts-icon">⭐</div>
+    <div class="pts-info">
+      <div class="pts-title" id="ptsTitle">Upload a photo or reel to earn points</div>
+      <div class="pts-sub" id="ptsSub">Each upload earns 1 point (max 5/day)</div>
+    </div>
+    <div class="pts-value" id="ptsValue">+?</div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="upload-progress" id="uploadProgress">
+    <div class="upload-progress-fill" id="uploadProgressFill"></div>
+  </div>
+
+  <!-- SUBMIT -->
+  <button class="btn-post" id="postBtn" onclick="submitPost()">Drop It →</button>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item" onclick="location.href='loop-app.html'">
+    <div class="nav-icon">⬡</div><span>Home</span>
+  </div>
+  <div class="nav-item" onclick="location.href='messages.html'">
+    <div class="nav-icon">✨</div><span>Messages</span>
+  </div>
+  <div class="nav-create active">＋</div>
+  <div class="nav-item" onclick="location.href='reels.html'">
+    <div class="nav-icon">⚡</div><span>Zaps</span>
+  </div>
+  <div class="nav-item" onclick="location.href='profile.html'">
+    <div class="nav-icon">◉</div><span>Profile</span>
+  </div>
+</nav>
+
+<script>
+// ── SUPABASE ──
+const SUPABASE_URL = 'https://jgjpyskesqtfluyaiqot.supabase.co'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnanB5c2tlc3F0Zmx1eWFpcW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2Mzc3MjcsImV4cCI6MjA5ODIxMzcyN30.Bhjm7o7CeGVhyruFUbEP8vDX7zroRDglXtmptpOKaSQ'
+const { createClient } = supabase
+const db = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+// ── STATE ──
+let selectedFile = null
+let selectedAudience = 'public'
+let hashtags = []
+let dailyPoints = 0
+let currentType = 'photo'
+const MAX_DAILY = 5
+
+// ── INIT ──
+async function init() {
+  const user = JSON.parse(localStorage.getItem('loop_user') || '{}')
+  if (!user.id) { location.href = 'auth.html'; return; }
+  const today = new Date().toISOString().split('T')[0]
+  const { data } = await db.from('points_log').select('points').eq('user_id', user.id).gte('created_at', today)
+  if (data) { dailyPoints = data.reduce((s,r) => s + (r.points||0), 0); updateLimitUI() }
+}
+init()
+
+// ── SWITCH TYPE ──
+function switchType(type) {
+  currentType = type
+  selectedFile = null
+  const area = document.getElementById('uploadArea')
+  const fileInput = document.getElementById('fileInput')
+  const previewImg = document.getElementById('previewImg')
+  const previewVid = document.getElementById('previewVid')
+  const icon = document.getElementById('uploadIcon')
+  const text = document.getElementById('uploadText')
+
+  area.classList.remove('has-media', 'is-video', 'photo-area', 'video-area')
+  previewImg.style.display = 'none'
+  previewImg.src = ''
+  previewVid.style.display = 'none'
+  previewVid.src = ''
+  document.getElementById('vidDuration').style.display = 'none'
+
+  document.getElementById('btn-photo').classList.toggle('active', type === 'photo')
+  document.getElementById('btn-video').classList.toggle('active', type === 'video')
+
+  if (type === 'photo') {
+    area.classList.add('photo-area')
+    fileInput.accept = 'image/*'
+    icon.textContent = '📸'
+    text.innerHTML = 'Tap to <span>feed the loop</span><br/>JPG, PNG, WEBP — max 10MB'
+    document.getElementById('captionLabel').textContent = 'Caption'
+  } else {
+    area.classList.add('video-area')
+    fileInput.accept = 'video/*'
+    icon.textContent = '🎬'
+    text.innerHTML = 'Tap to <span>drop a reel</span><br/>MP4, MOV — max 60 seconds, 100MB'
+    document.getElementById('captionLabel').textContent = 'Reel caption'
+  }
+  updatePointsPreview()
+}
+
+// ── FILE SELECT ──
+function handleFileSelect(input) {
+  const file = input.files[0]
+  if (!file) return
+
+  if (currentType === 'photo') {
+    if (file.size > 10 * 1024 * 1024) { showToast('File too big — max 10MB', 'error'); return }
+    selectedFile = file
+    const reader = new FileReader()
+    reader.onload = e => {
+      const img = document.getElementById('previewImg')
+      img.src = e.target.result
+      img.style.display = 'block'
+      document.getElementById('uploadArea').classList.add('has-media')
+      updatePointsPreview()
+      showToast('Photo ready to drop! 📸', 'info')
+    }
+    reader.readAsDataURL(file)
+  } else {
+    if (file.size > 100 * 1024 * 1024) { showToast('Video too big — max 100MB', 'error'); return }
+    selectedFile = file
+    const url = URL.createObjectURL(file)
+    const vid = document.getElementById('previewVid')
+    vid.src = url
+    vid.style.display = 'block'
+    vid.play()
+
+    vid.onloadedmetadata = () => {
+      const dur = Math.floor(vid.duration)
+      if (dur > 60) {
+        showToast('Max 60 seconds for reels!', 'error')
+        selectedFile = null
+        vid.src = ''
+        vid.style.display = 'none'
+        document.getElementById('uploadArea').classList.remove('has-media', 'is-video')
+        return
+      }
+      const mins = Math.floor(dur / 60)
+      const secs = dur % 60
+      const durEl = document.getElementById('vidDuration')
+      durEl.textContent = `${mins}:${secs.toString().padStart(2,'0')}`
+      durEl.style.display = 'block'
+      document.getElementById('uploadArea').classList.add('has-media', 'is-video')
+      updatePointsPreview()
+      showToast('Reel ready to drop! 🎬', 'info')
+    }
+  }
+}
+
+function updateLimitUI() {
+  document.getElementById('limitCount').textContent = `${dailyPoints} / ${MAX_DAILY} pts used today`
+  document.querySelectorAll('.limit-dots .dot').forEach((d,i) => {
+    d.className = 'dot' + (i < dailyPoints ? ' used' : '')
+  })
+  updatePointsPreview()
+}
+
+function updatePointsPreview() {
+  const willEarn = dailyPoints < MAX_DAILY ? 1 : 0
+  const title = document.getElementById('ptsTitle')
+  const sub   = document.getElementById('ptsSub')
+  const val   = document.getElementById('ptsValue')
+  if (!selectedFile) {
+    title.textContent = currentType === 'photo' ? 'Upload a photo to earn points' : 'Upload a reel to earn points'
+    sub.textContent   = `${MAX_DAILY - dailyPoints} point slots left today`
+    val.textContent   = '+?'
+    return
+  }
+  if (willEarn > 0) {
+    title.textContent = currentType === 'photo' ? 'This post earns you a point! 🔥' : 'This reel earns you a point! 🎬'
+    sub.textContent   = `${MAX_DAILY - dailyPoints} slots left today`
+    val.textContent   = '+1'
+    val.style.color   = 'var(--gold)'
+  } else {
+    title.textContent = 'Daily limit reached'
+    sub.textContent   = 'No points — resets at midnight'
+    val.textContent   = '+0'
+    val.style.color   = 'var(--muted)'
+  }
+}
+
+// ── HASHTAG ──
+function addHashtag(e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  e.preventDefault()
+  const input = document.getElementById('hashtagInput')
+  let tag = input.value.trim().replace(/^#/,'').toLowerCase()
+  if (!tag || hashtags.includes(tag)) { input.value = ''; return; }
+  hashtags.push(tag)
+  const chip = document.createElement('div')
+  chip.className = 'hashtag-chip'
+  chip.innerHTML = `#${tag} <span onclick="removeHashtag('${tag}',this)">×</span>`
+  document.getElementById('hashtagWrap').insertBefore(chip, input)
+  input.value = ''
+}
+function removeHashtag(tag, el) {
+  hashtags = hashtags.filter(h => h !== tag)
+  el.parentElement.remove()
+}
+
+function selectAudience(el, val) {
+  document.querySelectorAll('.audience-btn').forEach(b => b.classList.remove('active'))
+  el.classList.add('active')
+  selectedAudience = val
+}
+
+// ── SUBMIT ──
+async function submitPost() {
+  if (!selectedFile) { showToast('Pick a photo or reel first!', 'error'); return; }
+  const caption = document.getElementById('caption').value.trim()
+  const user = JSON.parse(localStorage.getItem('loop_user') || '{}')
+  if (!user.id) { location.href = 'auth.html'; return; }
+
+  const btn = document.getElementById('postBtn')
+  const isVideo = currentType === 'video'
+  btn.innerHTML = `<span class="spinner"></span> ${isVideo ? 'Uploading reel...' : 'Dropping into the loop...'}`
+  btn.disabled = true
+
+  const progress = document.getElementById('uploadProgress')
+  const fill = document.getElementById('uploadProgressFill')
+  progress.classList.add('show')
+
+  try {
+    fill.style.width = '20%'
+
+    // Upload to Supabase Storage
+    const bucket = isVideo ? 'reels' : 'posts'
+    const ext = selectedFile.name.split('.').pop()
+    const fileName = `${user.id}/${Date.now()}.${ext}`
+
+    const { error: uploadError } = await db.storage
+      .from(bucket)
+      .upload(fileName, selectedFile, { cacheControl: '3600', upsert: false })
+    if (uploadError) throw uploadError
+
+    fill.style.width = '60%'
+
+    // Get public URL
+    const { data: urlData } = db.storage.from(bucket).getPublicUrl(fileName)
+    const mediaUrl = urlData.publicUrl
+
+    const willEarn = dailyPoints < MAX_DAILY ? 1 : 0
+
+    fill.style.width = '80%'
+
+    // Save to DB
+    const { error: postError } = await db.from('posts').insert({
+      user_id: user.id,
+      caption,
+      image_url: mediaUrl,
+      audience: selectedAudience,
+      points_earned: willEarn,
+      created_at: new Date().toISOString()
+    })
+    if (postError) throw postError
+
+    // Log points
+    if (willEarn > 0) {
+      await db.from('points_log').insert({
+        user_id: user.id,
+        source: isVideo ? 'reel_upload' : 'post_upload',
+        points: 1,
+        created_at: new Date().toISOString()
+      })
+    }
+
+    fill.style.width = '100%'
+
+    // Play chime
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)()
+      ;[523, 659, 784].forEach((freq, i) => {
+        const o = ctx.createOscillator(); const g = ctx.createGain()
+        o.connect(g); g.connect(ctx.destination)
+        o.frequency.value = freq
+        g.gain.setValueAtTime(0.07, ctx.currentTime + i*0.1)
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.1 + 0.25)
+        o.start(ctx.currentTime + i*0.1); o.stop(ctx.currentTime + i*0.1 + 0.25)
+      })
+    } catch(e) {}
+
+    document.getElementById('successIcon').textContent = isVideo ? '🎬' : '🌀'
+    document.getElementById('successTitle').textContent = isVideo ? 'Reel dropped.' : 'Dropped into the loop.'
+    document.getElementById('successPts').textContent = willEarn > 0 ? `You earned +1 point! Total today: ${dailyPoints+1}/${MAX_DAILY}` : 'Dropped! No points — daily limit reached.'
+    document.getElementById('successOverlay').classList.add('show')
+
+  } catch(err) {
+    showToast(err.message || 'Something broke the loop.', 'error')
+    btn.innerHTML = 'Drop It →'
+    btn.disabled = false
+    fill.style.width = '0%'
+    progress.classList.remove('show')
+  }
+}
+
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.className = `toast show ${type}`
+  setTimeout(() => t.classList.remove('show'), 3000)
+}
+</script>
+</body>
+</html>

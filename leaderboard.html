@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOOP — Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="loop-variables.css" />
+<link rel="stylesheet" href="loop-base.css" />
+<link rel="stylesheet" href="loop-components.css" />
+<link rel="stylesheet" href="loop-layout.css" />
+<link rel="stylesheet" href="loop-animations.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+
+body { background: var(--bg); }
+
+/* ── TOPBAR ── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px 12px;
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(8,8,16,0.88);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem; letter-spacing: 3px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1rem; color: var(--muted); transition: all 0.2s;
+}
+.icon-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* ── PERIOD TABS ── */
+.period-tabs {
+  display: flex; gap: 6px; padding: 14px 14px 0;
+}
+.p-tab {
+  flex: 1; padding: 8px 4px; text-align: center;
+  font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; border-radius: 12px;
+  border: 1px solid var(--border); color: var(--muted);
+  transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+}
+.p-tab.active {
+  background: linear-gradient(135deg, rgba(0,245,255,0.15), rgba(168,85,247,0.15));
+  border-color: var(--cyan); color: var(--cyan);
+}
+
+/* ── REGION TABS ── */
+.region-tabs {
+  display: flex; gap: 6px; padding: 10px 14px 14px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.region-tabs::-webkit-scrollbar { display: none; }
+.r-tab {
+  flex-shrink: 0; padding: 5px 16px; border-radius: 99px;
+  font-size: 0.72rem; font-weight: 600;
+  cursor: pointer; border: 1px solid var(--border);
+  color: var(--muted); transition: all 0.2s;
+}
+.r-tab.active {
+  background: var(--violet-dim); border-color: var(--violet); color: var(--violet);
+}
+
+/* ── TOP 3 PODIUM ── */
+.podium {
+  display: flex; align-items: flex-end; justify-content: center;
+  gap: 12px; padding: 10px 20px 20px; position: relative;
+}
+.podium-item {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; cursor: pointer; transition: transform 0.2s;
+}
+.podium-item:hover { transform: translateY(-3px); }
+
+.podium-avatar {
+  border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-weight: 700; color: #fff;
+  position: relative; border: 3px solid transparent;
+}
+.podium-crown {
+  position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+  font-size: 1.2rem; animation: float 2.5s ease-in-out infinite;
+}
+@keyframes float {
+  0%,100% { transform: translateX(-50%) translateY(0); }
+  50%      { transform: translateX(-50%) translateY(-5px); }
+}
+
+/* 1st place */
+.podium-1 .podium-avatar {
+  width: 72px; height: 72px; font-size: 1.6rem;
+  border-color: var(--gold);
+  box-shadow: 0 0 20px rgba(255,215,0,0.4);
+}
+/* 2nd place */
+.podium-2 .podium-avatar {
+  width: 58px; height: 58px; font-size: 1.3rem;
+  border-color: var(--silver);
+  box-shadow: 0 0 12px rgba(192,192,192,0.3);
+}
+/* 3rd place */
+.podium-3 .podium-avatar {
+  width: 52px; height: 52px; font-size: 1.1rem;
+  border-color: var(--bronze);
+  box-shadow: 0 0 12px rgba(205,127,50,0.3);
+}
+
+.podium-block {
+  width: 90px; border-radius: 14px 14px 0 0;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 10px;
+}
+.podium-1 .podium-block { height: 80px; background: linear-gradient(180deg,rgba(255,215,0,0.2),rgba(255,215,0,0.05)); border: 1px solid rgba(255,215,0,0.3); }
+.podium-2 .podium-block { height: 58px; background: linear-gradient(180deg,rgba(192,192,192,0.15),rgba(192,192,192,0.04)); border: 1px solid rgba(192,192,192,0.2); }
+.podium-3 .podium-block { height: 44px; background: linear-gradient(180deg,rgba(205,127,50,0.15),rgba(205,127,50,0.04)); border: 1px solid rgba(205,127,50,0.2); }
+
+.podium-rank {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 1px;
+}
+.podium-1 .podium-rank { color: var(--gold); }
+.podium-2 .podium-rank { color: var(--silver); }
+.podium-3 .podium-rank { color: var(--bronze); }
+
+.podium-name { font-size: 0.7rem; font-weight: 700; color: var(--text); text-align: center; }
+.podium-pts  {
+  font-family: 'Bebas Neue', sans-serif; font-size: 0.8rem;
+  color: var(--cyan); letter-spacing: 1px;
+}
+
+/* ── MY RANK BANNER ── */
+.my-rank-banner {
+  margin: 0 14px 14px;
+  padding: 12px 16px; border-radius: 16px;
+  background: linear-gradient(135deg, rgba(0,245,255,0.08), rgba(168,85,247,0.08));
+  border: 1px solid rgba(0,245,255,0.2);
+  display: flex; align-items: center; gap: 12px;
+}
+.my-rank-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+.my-rank-num {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem;
+  color: var(--cyan); letter-spacing: 2px;
+}
+.my-rank-info { flex: 1; }
+.my-rank-pts {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1rem;
+  color: var(--gold); letter-spacing: 1px;
+}
+.my-rank-change {
+  font-size: 0.72rem; color: #22C55E; font-weight: 600;
+}
+
+/* ── LEADERBOARD LIST ── */
+.lb-list { padding: 0 14px 100px; display: flex; flex-direction: column; gap: 6px; }
+
+.lb-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 16px;
+  background: rgba(255,255,255,0.03);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  cursor: pointer; transition: all 0.2s;
+  animation: fadeUp 0.3s ease both;
+}
+.lb-row:hover { background: rgba(255,255,255,0.06); transform: translateX(3px); }
+.lb-row.me {
+  background: linear-gradient(135deg, rgba(0,245,255,0.07), rgba(168,85,247,0.07));
+  border-color: rgba(0,245,255,0.25);
+}
+
+.lb-rank-num {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem;
+  width: 28px; text-align: center; flex-shrink: 0; color: var(--muted);
+}
+.lb-rank-num.r1 { color: var(--gold);   filter: drop-shadow(0 0 6px var(--gold)); }
+.lb-rank-num.r2 { color: var(--silver); }
+.lb-rank-num.r3 { color: var(--bronze); }
+
+.lb-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.95rem; color: #fff; flex-shrink: 0;
+  border: 2px solid rgba(255,255,255,0.1);
+}
+
+.lb-info { flex: 1; }
+.lb-swipeid { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.lb-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.lb-tier {
+  font-family: 'Bebas Neue', sans-serif; font-size: 0.6rem;
+  padding: 1px 6px; border-radius: 5px; letter-spacing: 1px;
+}
+.lb-region { font-size: 0.62rem; color: var(--muted); }
+
+.lb-right { text-align: right; flex-shrink: 0; }
+.lb-pts {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1rem;
+  color: var(--cyan); letter-spacing: 1px; display: block;
+}
+.lb-change { font-size: 0.65rem; font-weight: 600; }
+.lb-change.up   { color: #22C55E; }
+.lb-change.down { color: var(--danger); }
+.lb-change.same { color: var(--muted); }
+
+/* streak on leaderboard */
+.lb-streak {
+  font-size: 0.62rem; color: var(--gold); font-weight: 600;
+}
+
+/* ── SECTION LABEL ── */
+.list-label {
+  font-size: 0.68rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 2px;
+  padding: 6px 2px 8px;
+}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  padding: 10px 20px 28px;
+  background: rgba(8,8,16,0.88);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-around; align-items: center;
+  z-index: 100;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer; padding: 4px 10px; border-radius: 14px;
+  color: var(--muted); font-size: 0.58rem; font-weight: 600;
+  letter-spacing: 0.5px; text-transform: uppercase; transition: all 0.2s;
+}
+.nav-item .nav-icon { font-size: 1.3rem; }
+.nav-item.active { color: var(--cyan); }
+.nav-item.active .nav-icon { filter: drop-shadow(0 0 7px var(--cyan)); }
+.nav-create {
+  width: 52px; height: 52px; border-radius: 16px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; cursor: pointer; margin-top: -24px;
+  box-shadow: 0 4px 24px rgba(0,245,255,0.35); color: #000;
+  transition: all 0.22s;
+}
+.nav-create:hover { transform: scale(1.1); }
+
+</style>
+</head>
+<body>
+
+<div class="blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<div class="app-shell">
+  <div class="scroll-content">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="icon-btn" onclick="location.href='loop-app.html'">←</div>
+      <div class="topbar-title">Leaderboard</div>
+      <div class="icon-btn">📡</div>
+    </div>
+
+    <!-- PERIOD TABS -->
+    <div class="period-tabs">
+      <div class="p-tab active" onclick="switchPeriod(this,'weekly')">Weekly</div>
+      <div class="p-tab" onclick="switchPeriod(this,'monthly')">Monthly</div>
+      <div class="p-tab" onclick="switchPeriod(this,'yearly')">Yearly</div>
+    </div>
+
+    <!-- REGION TABS -->
+    <div class="region-tabs">
+      <div class="r-tab active" onclick="switchRegion(this,'country')">🌏 Country</div>
+      <div class="r-tab" onclick="switchRegion(this,'state')">📍 State</div>
+      <div class="r-tab" onclick="switchRegion(this,'district')">🏘️ District</div>
+      <div class="r-tab" onclick="switchRegion(this,'friends')">👥 Friends</div>
+    </div>
+
+    <!-- TOP 3 PODIUM -->
+    <div class="podium" id="podium">
+
+      <!-- 2nd place -->
+      <div class="podium-item podium-2" onclick="openProfile('@rahul.exe')">
+        <div class="podium-avatar" style="background:linear-gradient(135deg,#00F5FF,#0066FF);">R</div>
+        <div class="podium-name">@rahul.exe</div>
+        <div class="podium-pts">18,340</div>
+        <div class="podium-block">
+          <div class="podium-rank">2</div>
+        </div>
+      </div>
+
+      <!-- 1st place -->
+      <div class="podium-item podium-1" onclick="openProfile('@zero.gravity')">
+        <div class="podium-crown">👑</div>
+        <div class="podium-avatar" style="background:linear-gradient(135deg,#ff6b6b,#ffd700,#a855f7);">Z</div>
+        <div class="podium-name">@zero.gravity</div>
+        <div class="podium-pts">52,100</div>
+        <div class="podium-block">
+          <div class="podium-rank">1</div>
+        </div>
+      </div>
+
+      <!-- 3rd place -->
+      <div class="podium-item podium-3" onclick="openProfile('@kriti_visuals')">
+        <div class="podium-avatar" style="background:linear-gradient(135deg,#FFD700,#FF6B35);">K</div>
+        <div class="podium-name">@kriti_visuals</div>
+        <div class="podium-pts">11,820</div>
+        <div class="podium-block">
+          <div class="podium-rank">3</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- MY RANK BANNER -->
+    <div class="my-rank-banner">
+      <div>
+        <div class="my-rank-label">Your Rank</div>
+        <div class="my-rank-num">#47</div>
+      </div>
+      <div class="lb-avatar" style="background:linear-gradient(135deg,#A855F7,#00F5FF);">M</div>
+      <div class="my-rank-info">
+        <div style="font-size:0.85rem;font-weight:700;">@megha.loops</div>
+        <div class="my-rank-pts">3,240 pts</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="my-rank-change">▲ +12 today</div>
+        <div class="lb-streak">⚡ 7 days</div>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD LIST -->
+    <div class="lb-list" id="lbList">
+      <div class="list-label">🏆 Top Loopers</div>
+
+      <!-- rows injected by JS -->
+    </div>
+
+  </div><!-- /scroll-content -->
+
+  <!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item" onclick="location.href='loop-app.html'">
+    <div class="nav-icon">⬡</div><span>Home</span>
+  </div>
+  <div class="nav-item active" onclick="location.href='messages.html'">
+    <div class="nav-icon">✨</div><span>Messages</span>
+  </div>
+  <div class="nav-create" onclick="location.href='create-post.html'">＋</div>
+  <div class="nav-item" onclick="location.href='reels.html'">
+    <div class="nav-icon">⚡</div><span>Zaps</span>
+  </div>
+  <div class="nav-item" onclick="location.href='profile.html'">
+    <div class="nav-icon">◉</div><span>Profile</span>
+  </div>
+</nav>
+</div>
+
+<script>
+  // ── SUPABASE ──
+const SUPABASE_URL = 'https://jgjpyskesqtfluyaiqot.supabase.co'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnanB5c2tlc3F0Zmx1eWFpcW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2Mzc3MjcsImV4cCI6MjA5ODIxMzcyN30.Bhjm7o7CeGVhyruFUbEP8vDX7zroRDglXtmptpOKaSQ'
+const { createClient } = supabase
+const db = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+async function loadLeaderboard(period = 'weekly', region = 'country') {
+  const list = document.getElementById('lbList')
+  list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);">Looping in...</div>'
+
+  const { data: users, error } = await db
+    .from('users')
+    .select('id, swipe_id, display_name, tier, total_points, streak_count')
+    .order('total_points', { ascending: false })
+    .limit(20)
+
+  if (error || !users || users.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);">Dead silent. No loopers yet.</div>'
+    return
+  }
+
+  const tierEmoji = { seed:'🌱', bronze:'⚙️', silver:'🌙', gold:'🔥', platinum:'💎', legend:'👑' }
+  const tierStyles = {
+    legend:   'background:rgba(168,85,247,0.2);color:#A855F7;',
+    platinum: 'background:rgba(0,245,255,0.15);color:#00F5FF;',
+    gold:     'background:rgba(255,215,0,0.15);color:#FFD700;',
+    silver:   'background:rgba(192,192,192,0.15);color:#C0C0C0;',
+    bronze:   'background:rgba(205,127,50,0.15);color:#CD7F32;',
+    seed:     'background:rgba(107,107,138,0.15);color:#6B6B8A;',
+  }
+
+  // Update podium top 3
+  if (users[0]) {
+    document.querySelector('.podium-1 .podium-name').textContent = '@' + users[0].swipe_id
+    document.querySelector('.podium-1 .podium-pts').textContent = (users[0].total_points || 0).toLocaleString()
+  }
+  if (users[1]) {
+    document.querySelector('.podium-2 .podium-name').textContent = '@' + users[1].swipe_id
+    document.querySelector('.podium-2 .podium-pts').textContent = (users[1].total_points || 0).toLocaleString()
+  }
+  if (users[2]) {
+    document.querySelector('.podium-3 .podium-name').textContent = '@' + users[2].swipe_id
+    document.querySelector('.podium-3 .podium-pts').textContent = (users[2].total_points || 0).toLocaleString()
+  }
+
+  // Update my rank banner
+  const currentUser = JSON.parse(localStorage.getItem('loop_user') || '{}')
+  const myRank = users.findIndex(u => u.id === currentUser.id) + 1
+  if (myRank > 0) {
+    document.querySelector('.my-rank-num').textContent = '#' + myRank
+    document.querySelector('.my-rank-pts').textContent = (users[myRank-1].total_points || 0).toLocaleString() + ' pts'
+  }
+
+  // Render list
+  list.innerHTML = '<div class="list-label">🏆 Top Loopers</div>'
+  users.forEach((user, i) => {
+    const rank = i + 1
+    const tier = user.tier || 'seed'
+    const emoji = tierEmoji[tier] || '🌱'
+    const style = tierStyles[tier] || tierStyles.seed
+    const rankClass = rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : ''
+    const delay = i * 0.04
+
+    list.innerHTML += `
+      <div class="lb-row glass" style="animation-delay:${delay}s">
+        <div class="lb-rank-num ${rankClass}">${rank}</div>
+        <div class="lb-avatar" style="background:linear-gradient(135deg,#A855F7,#00F5FF);">
+          ${(user.display_name || 'U')[0].toUpperCase()}
+        </div>
+        <div class="lb-info">
+          <div class="lb-swipeid">@${user.swipe_id}${user.id === currentUser.id ? ' <span style="font-size:0.62rem;color:var(--cyan);">(you)</span>' : ''}</div>
+          <div class="lb-meta">
+            <span class="lb-tier" style="${style}">${emoji} ${tier.toUpperCase()}</span>
+          </div>
+        </div>
+        <div class="lb-right">
+          <span class="lb-pts">${(user.total_points || 0).toLocaleString()}</span>
+        </div>
+      </div>`
+  })
+}
+
+loadLeaderboard()
+// ── DATA ──
+const data = {
+  weekly: {
+    country: [
+      { rank:1,  name:'@zero.gravity',  avatar:'Z', bg:'linear-gradient(135deg,#ff6b6b,#a855f7)', tier:'👑 Legend',   tierClass:'badge-legend',   pts:'52,100', change:'+2,400', dir:'up',   streak:'🔥30d', region:'India' },
+      { rank:2,  name:'@rahul.exe',     avatar:'R', bg:'linear-gradient(135deg,#00F5FF,#0066FF)', tier:'💎 Platinum', tierClass:'badge-platinum',  pts:'18,340', change:'+890',   dir:'up',   streak:'⚡14d', region:'India' },
+      { rank:3,  name:'@kriti_visuals', avatar:'K', bg:'linear-gradient(135deg,#FFD700,#FF6B35)', tier:'🔥 Gold',     tierClass:'badge-gold',      pts:'11,820', change:'+340',   dir:'same', streak:'⚡7d',  region:'India' },
+      { rank:4,  name:'@arjun.signal',  avatar:'A', bg:'linear-gradient(135deg,#A855F7,#00F5FF)', tier:'🌙 Silver',   tierClass:'badge-silver',    pts:'8,990',  change:'+210',   dir:'up',   streak:'⚡5d',  region:'India' },
+      { rank:5,  name:'@sneha.loops',   avatar:'S', bg:'linear-gradient(135deg,#FF4D6D,#A855F7)', tier:'⚙️ Bronze',   tierClass:'badge-bronze',    pts:'4,120',  change:'+180',   dir:'up',   streak:'⚡3d',  region:'India' },
+      { rank:6,  name:'@dev.loop',      avatar:'D', bg:'linear-gradient(135deg,#0066FF,#00F5FF)', tier:'⚙️ Bronze',   tierClass:'badge-bronze',    pts:'3,880',  change:'-40',    dir:'down', streak:'',      region:'India' },
+      { rank:7,  name:'@priya.x',       avatar:'P', bg:'linear-gradient(135deg,#FF6B35,#FFD700)', tier:'🌱 Seed',     tierClass:'badge-seed',      pts:'2,540',  change:'+90',    dir:'up',   streak:'⚡2d',  region:'India' },
+      { rank:8,  name:'@loop.king',     avatar:'L', bg:'linear-gradient(135deg,#22C55E,#00F5FF)', tier:'🌱 Seed',     tierClass:'badge-seed',      pts:'1,890',  change:'+60',    dir:'up',   streak:'',      region:'India' },
+      { rank:9,  name:'@signal.star',   avatar:'S', bg:'linear-gradient(135deg,#A855F7,#FF4D6D)', tier:'🌱 Seed',     tierClass:'badge-seed',      pts:'1,340',  change:'+30',    dir:'same', streak:'',      region:'India' },
+      { rank:10, name:'@nova.loop',     avatar:'N', bg:'linear-gradient(135deg,#FFD700,#A855F7)', tier:'🌱 Seed',     tierClass:'badge-seed',      pts:'980',    change:'+10',    dir:'up',   streak:'',      region:'India' },
+    ]
+  }
+};
+
+// tier badge styles
+const tierStyles = {
+  'badge-legend':   'background:rgba(168,85,247,0.2);color:#A855F7;',
+  'badge-platinum': 'background:rgba(0,245,255,0.15);color:#00F5FF;',
+  'badge-gold':     'background:rgba(255,215,0,0.15);color:#FFD700;',
+  'badge-silver':   'background:rgba(192,192,192,0.15);color:#C0C0C0;',
+  'badge-bronze':   'background:rgba(205,127,50,0.15);color:#CD7F32;',
+  'badge-seed':     'background:rgba(107,107,138,0.15);color:#6B6B8A;',
+};
+
+function renderList(rows) {
+  const list = document.getElementById('lbList');
+  list.innerHTML = '<div class="list-label">🏆 Top Loopers</div>';
+  rows.forEach((r, i) => {
+    const rankClass = r.rank === 1 ? 'r1' : r.rank === 2 ? 'r2' : r.rank === 3 ? 'r3' : '';
+    const isMe = r.name === '@megha.loops';
+    const changeIcon = r.dir === 'up' ? '▲' : r.dir === 'down' ? '▼' : '–';
+    const changeColor = r.dir === 'up' ? 'up' : r.dir === 'down' ? 'down' : 'same';
+    const delay = i * 0.04;
+    list.innerHTML += `
+      <div class="lb-row${isMe ? ' me' : ''}" style="animation-delay:${delay}s">
+        <div class="lb-rank-num ${rankClass}">${r.rank}</div>
+        <div class="lb-avatar" style="background:${r.bg};">${r.avatar}</div>
+        <div class="lb-info">
+          <div class="lb-swipeid">${r.name}${isMe ? ' <span style="font-size:0.62rem;color:var(--cyan);">(you)</span>' : ''}</div>
+          <div class="lb-meta">
+            <span class="lb-tier" style="${tierStyles[r.tierClass]}">${r.tier}</span>
+            <span class="lb-region">${r.region}</span>
+            ${r.streak ? `<span class="lb-streak">${r.streak}</span>` : ''}
+          </div>
+        </div>
+        <div class="lb-right">
+          <span class="lb-pts">${r.pts}</span>
+          <div class="lb-change ${changeColor}">${changeIcon} ${r.change}</div>
+        </div>
+      </div>`;
+  });
+}
+
+// initial render
+renderList(data.weekly.country);
+
+function switchPeriod(el, period) {
+  document.querySelectorAll('.p-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  // re-render with same data (swap real data per period in production)
+  renderList(data.weekly.country);
+}
+
+function switchRegion(el, region) {
+  document.querySelectorAll('.r-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderList(data.weekly.country);
+}
+
+function openProfile(name) {
+  location.href = 'profile.html';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="loop-variables.css" />
+<link rel="stylesheet" href="loop-base.css" />
+<link rel="stylesheet" href="loop-components.css" />
+<link rel="stylesheet" href="loop-layout.css" />
+<link rel="stylesheet" href="loop-animations.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOOP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  /* ── TOKENS ── */
+  :root {
+    --bg:        #080810;
+    --surface:   rgba(255,255,255,0.04);
+    --border:    rgba(255,255,255,0.08);
+    --cyan:      #00F5FF;
+    --violet:    #A855F7;
+    --gold:      #FFD700;
+    --text:      #F0F0FF;
+    --muted:     #6B6B8A;
+    --danger:    #FF4D6D;
+    --bronze:    #CD7F32;
+    --silver:    #C0C0C0;
+    --platinum:  #00F5FF;
+    --legend:    linear-gradient(90deg,#ff6b6b,#ffd700,#00f5ff,#a855f7,#ff6b6b);
+  }
+
+  /* ── RESET ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── GRAIN OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.35;
+  }
+
+  /* ── BLOB BACKGROUNDS ── */
+  .blobs {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .blob {
+    position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18;
+    animation: blobFloat 12s ease-in-out infinite;
+  }
+  .blob-1 { width: 500px; height: 500px; background: var(--violet); top: -150px; left: -150px; animation-delay: 0s; }
+  .blob-2 { width: 400px; height: 400px; background: var(--cyan); bottom: -100px; right: -100px; animation-delay: -4s; }
+  .blob-3 { width: 300px; height: 300px; background: #FF4D6D; top: 40%; left: 60%; animation-delay: -8s; }
+  @keyframes blobFloat {
+    0%,100% { transform: translate(0,0) scale(1); }
+    33%      { transform: translate(30px,-30px) scale(1.05); }
+    66%      { transform: translate(-20px,20px) scale(0.95); }
+  }
+
+  /* ── LAYOUT ── */
+  .app-shell {
+    position: relative; z-index: 1;
+    max-width: 430px; margin: 0 auto;
+    min-height: 100vh; display: flex; flex-direction: column;
+  }
+
+  /* ── GLASS CARD ── */
+  .glass {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px 8px;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .topbar-icons { display: flex; gap: 16px; align-items: center; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; font-size: 1rem;
+    color: var(--muted);
+  }
+  .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); transform: scale(1.08); }
+  .notif-dot {
+    position: relative;
+  }
+  .notif-dot::after {
+    content: ''; position: absolute; top: 6px; right: 6px;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--cyan); border: 1.5px solid var(--bg);
+  }
+
+  /* ── STORIES ── */
+  .stories-wrap { padding: 12px 20px; }
+  .stories-label {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 2px;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 10px;
+  }
+  .stories-scroll {
+    display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .stories-scroll::-webkit-scrollbar { display: none; }
+  .story-card {
+    flex-shrink: 0; width: 90px; height: 130px;
+    border-radius: 16px; position: relative; overflow: hidden; cursor: pointer;
+    border: 2px solid transparent;
+    background: linear-gradient(var(--bg),var(--bg)) padding-box,
+                linear-gradient(135deg,var(--cyan),var(--violet)) border-box;
+    transition: transform 0.2s;
+  }
+  .story-card:hover { transform: scale(1.04); }
+  .story-card .story-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.8) 100%);
+    z-index: 1;
+  }
+  .story-card img { width: 100%; height: 100%; object-fit: cover; }
+  .story-avatar {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 34px; height: 34px; border-radius: 50%; z-index: 2;
+    border: 2px solid var(--cyan);
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem; font-weight: 700; color: #fff;
+  }
+  .story-name {
+    position: absolute; bottom: 8px; left: 0; right: 0; z-index: 2;
+    text-align: center; font-size: 0.65rem; font-weight: 600; color: #fff;
+  }
+  .story-add {
+    flex-shrink: 0; width: 90px; height: 130px; border-radius: 16px;
+    background: var(--surface); border: 1px dashed var(--border);
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 6px; cursor: pointer;
+    color: var(--muted); font-size: 0.7rem; transition: all 0.2s;
+  }
+  .story-add:hover { border-color: var(--cyan); color: var(--cyan); }
+  .story-add-icon { font-size: 1.4rem; }
+
+  /* ── SECTION HEADER ── */
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 20px 10px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1rem; color: var(--text);
+  }
+  .section-link { font-size: 0.75rem; color: var(--cyan); cursor: pointer; }
+
+  /* ── POST FEED ── */
+  .feed { padding: 0 14px; display: flex; flex-direction: column; gap: 16px; }
+
+  .post-card {
+    border-radius: 20px; overflow: hidden; position: relative;
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1.5px solid var(--border);
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .post-card:hover { transform: translateY(-2px); }
+
+  /* Tier border colors */
+  .tier-bronze  { border-color: var(--bronze); box-shadow: 0 0 12px rgba(205,127,50,0.25); }
+  .tier-silver  { border-color: var(--silver); box-shadow: 0 0 12px rgba(192,192,192,0.2); }
+  .tier-gold    { border-color: var(--gold);   box-shadow: 0 0 14px rgba(255,215,0,0.25); }
+  .tier-platinum{ border-color: var(--cyan);   box-shadow: 0 0 16px rgba(0,245,255,0.25); }
+  .tier-legend  {
+    border-image: var(--legend) 1;
+    box-shadow: 0 0 20px rgba(168,85,247,0.3);
+  }
+
+  .post-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px 10px;
+  }
+  .post-user { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.9rem; color: #fff; flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+  .avatar.has-story { border-color: var(--cyan); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--cyan); }
+  .user-info { display: flex; flex-direction: column; gap: 1px; }
+  .swipe-id { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+  .user-meta { display: flex; align-items: center; gap: 6px; }
+  .tier-badge {
+    font-size: 0.6rem; font-weight: 700; padding: 1px 6px; border-radius: 6px;
+    font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;
+  }
+  .badge-bronze   { background: rgba(205,127,50,0.15); color: var(--bronze); }
+  .badge-silver   { background: rgba(192,192,192,0.15); color: var(--silver); }
+  .badge-gold     { background: rgba(255,215,0,0.15);   color: var(--gold); }
+  .badge-platinum { background: rgba(0,245,255,0.15);   color: var(--cyan); }
+  .badge-legend   { background: rgba(168,85,247,0.2);   color: var(--violet); }
+  .post-time { font-size: 0.65rem; color: var(--muted); }
+
+  .post-options { font-size: 1.1rem; color: var(--muted); cursor: pointer; padding: 4px; }
+  .post-options:hover { color: var(--text); }
+
+  .post-image {
+    width: 100%; aspect-ratio: 1/1; object-fit: cover;
+    display: block; background: #1a1a2e;
+  }
+  .post-image-placeholder {
+    width: 100%; aspect-ratio: 1/1;
+    background: linear-gradient(135deg, #12122A, #1E1E40);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem;
+  }
+
+  .post-actions {
+    display: flex; align-items: center; padding: 12px 16px; gap: 16px;
+  }
+  .action-btn {
+    display: flex; align-items: center; gap: 5px;
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-size: 0.85rem; font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s; padding: 4px;
+  }
+  .action-btn:hover { color: var(--cyan); }
+  .action-btn.starred { color: var(--cyan); }
+  .action-btn .icon { font-size: 1.1rem; }
+  .action-btn.starred .icon { filter: drop-shadow(0 0 6px var(--cyan)); }
+  .vibe-bar { margin-left: auto; display: flex; gap: 6px; }
+  .vibe { font-size: 0.9rem; cursor: pointer; transition: transform 0.15s; }
+  .vibe:hover { transform: scale(1.3); }
+
+  .post-caption { padding: 4px 16px 14px; }
+  .caption-text { font-size: 0.85rem; line-height: 1.5; color: #D0D0EE; }
+  .caption-text .hashtag { color: var(--cyan); cursor: pointer; }
+  .raw-badge {
+    display: inline-block; font-size: 0.6rem; font-weight: 700;
+    background: rgba(255,77,109,0.15); color: var(--danger);
+    border: 1px solid var(--danger); border-radius: 6px;
+    padding: 1px 6px; margin-left: 6px; vertical-align: middle;
+    font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;
+  }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: sticky; bottom: 0; left: 0; right: 0;
+    padding: 10px 20px 24px;
+    background: rgba(8,8,16,0.85);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; align-items: center;
+    z-index: 100;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; padding: 4px 12px; border-radius: 14px;
+    transition: all 0.2s; color: var(--muted); font-size: 0.6rem;
+    font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .nav-item.active { color: var(--cyan); }
+  .nav-item.active .nav-icon { color: var(--cyan); filter: drop-shadow(0 0 6px var(--cyan)); }
+  .nav-icon { font-size: 1.3rem; transition: all 0.2s; }
+  .nav-create {
+    width: 50px; height: 50px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; cursor: pointer; margin-top: -20px;
+    box-shadow: 0 4px 24px rgba(0,245,255,0.35);
+    transition: all 0.2s;
+  }
+  .nav-create:hover { transform: scale(1.1); box-shadow: 0 6px 32px rgba(0,245,255,0.5); }
+
+  /* ── POINTS BAR ── */
+  .points-bar {
+    margin: 4px 14px 12px;
+    padding: 12px 16px;
+    border-radius: 16px;
+  }
+  .points-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .points-label { font-size: 0.7rem; color: var(--muted); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+  .points-value {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem;
+    color: var(--cyan); letter-spacing: 2px;
+  }
+  .progress-track {
+    height: 4px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--cyan), var(--violet));
+    transition: width 0.6s ease;
+  }
+  .progress-labels { display: flex; justify-content: space-between; margin-top: 5px; }
+  .progress-labels span { font-size: 0.6rem; color: var(--muted); }
+
+  /* ── STREAK CHIP ── */
+  .streak-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.25);
+    border-radius: 20px; padding: 4px 12px;
+    font-size: 0.75rem; font-weight: 600; color: var(--gold);
+  }
+
+  /* ── DAILY CHALLENGES ── */
+  .challenges { padding: 0 14px; margin-bottom: 16px; }
+  .challenge-card {
+    border-radius: 16px; padding: 14px 16px; margin-bottom: 8px;
+  }
+  .challenge-row { display: flex; align-items: center; gap: 10px; }
+  .challenge-icon { font-size: 1.3rem; }
+  .challenge-info { flex: 1; }
+  .challenge-title { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+  .challenge-desc { font-size: 0.7rem; color: var(--muted); margin-top: 1px; }
+  .challenge-pts {
+    font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem;
+    color: var(--gold); letter-spacing: 1px;
+  }
+  .challenge-prog { margin-top: 10px; }
+  .challenge-prog .progress-track { height: 3px; background: rgba(255,255,255,0.06); }
+  .challenge-prog .progress-fill { background: linear-gradient(90deg, var(--gold), var(--violet)); }
+
+  /* ── LEADERBOARD PREVIEW ── */
+  .lb-preview { padding: 0 14px; margin-bottom: 16px; }
+  .lb-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .lb-tab {
+    padding: 5px 14px; border-radius: 20px; font-size: 0.72rem; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border); color: var(--muted);
+    transition: all 0.2s;
+  }
+  .lb-tab.active { background: rgba(0,245,255,0.1); border-color: var(--cyan); color: var(--cyan); }
+  .lb-row {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    border-radius: 14px; margin-bottom: 6px;
+  }
+  .lb-rank {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem;
+    width: 24px; text-align: center;
+  }
+  .lb-rank.gold-rank   { color: var(--gold); filter: drop-shadow(0 0 6px var(--gold)); }
+  .lb-rank.silver-rank { color: var(--silver); }
+  .lb-rank.bronze-rank { color: var(--bronze); }
+  .lb-user { flex: 1; }
+  .lb-swipeid { font-size: 0.82rem; font-weight: 600; }
+  .lb-tier-label { font-size: 0.62rem; color: var(--muted); }
+  .lb-pts { font-family: 'Bebas Neue', sans-serif; font-size: 0.95rem; color: var(--cyan); letter-spacing: 1px; }
+
+  /* ── LOOPING QUOTE ── */
+  .loop-quote {
+    margin: 0 14px 14px; padding: 12px 16px; border-radius: 14px;
+    border-left: 3px solid var(--violet); background: rgba(168,85,247,0.05);
+    font-style: italic; font-size: 0.8rem; color: var(--muted);
+  }
+
+  /* ── SECTION SPACER ── */
+  .spacer { height: 16px; }
+
+  /* ── SCROLL PADDING ── */
+  .scroll-content { padding-bottom: 90px; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .post-card { animation: fadeUp 0.4s ease both; }
+  .post-card:nth-child(1) { animation-delay: 0.05s; }
+  .post-card:nth-child(2) { animation-delay: 0.12s; }
+  .post-card:nth-child(3) { animation-delay: 0.19s; }
+
+  /* star pulse */
+  @keyframes starPulse {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.5); filter: drop-shadow(0 0 10px var(--cyan)); }
+    100% { transform: scale(1); }
+  }
+  .star-anim { animation: starPulse 0.4s ease; }
+
+  /* ── RESPONSIVE ── */
+  @media (min-width: 600px) {
+    .app-shell { box-shadow: 0 0 80px rgba(0,0,0,0.6); }
+  }
+</style>
+</head>
+<body>
+
+<div class="blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<div class="app-shell">
+  <div class="scroll-content">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">LOOP</div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div class="streak-chip">⚡ 7 Days</div>
+    <div class="icon-btn notif-dot" onclick="location.href='notifications.html'">🔔</div>
+    <div class="icon-btn" onclick="location.href='leaderboard.html'">📡</div>
+  </div>
+</div>
+
+    <!-- LOOP QUOTE -->
+    <div class="loop-quote">"The loop never stops. Every post feeds the signal."</div>
+
+<!-- STORIES -->
+<div class="stories-wrap">
+  <div class="stories-label">Live Loops</div>
+  <div class="stories-scroll" id="storiesScroll">
+    <div class="story-add" onclick="uploadStory()">
+      <div class="story-add-icon">＋</div>
+      <span>Add Loop</span>
+    </div>
+  </div>
+</div>
+<input type="file" id="storyFileInput" accept="image/*" style="display:none" onchange="handleStoryUpload(this)" />
+
+    <!-- POINTS PROGRESS -->
+    <div class="points-bar glass">
+      <div class="points-row">
+        <div class="points-label">⚙️ Bronze → 🌙 Silver</div>
+        <div class="points-value">3,240 pts</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:65%;"></div>
+      </div>
+      <div class="progress-labels">
+        <span>1,000 Bronze</span>
+        <span>1,760 pts to Silver</span>
+        <span>5,000</span>
+      </div>
+    </div>
+
+<!-- DAILY CHALLENGES -->
+<div class="section-head">
+  <div class="section-title">Daily Challenges</div>
+  <div class="section-link" onclick="location.href='daily-challenges.html'">See all →</div>
+</div>
+<div class="challenges" id="challengesContainer">
+  <div style="text-align:center;padding:20px;color:var(--muted);">Loading challenges...</div>
+</div>
+
+    <!-- FEED -->
+    <div class="section-head">
+      <div class="section-title">The Loop</div>
+      <div class="section-link">📡 Trending</div>
+    </div>
+<div class="feed" id="feedContainer">
+  <!-- Real posts will load here -->
+</div><!-- /feed -->
+
+    <!-- LEADERBOARD PREVIEW -->
+    <div class="spacer"></div>
+    <div class="section-head">
+      <div class="section-title">🏅 Leaderboard</div>
+      <div class="section-link">Full board →</div>
+    </div>
+    <div class="lb-preview">
+      <div class="lb-tabs">
+        <div class="lb-tab active">Weekly</div>
+        <div class="lb-tab">Monthly</div>
+        <div class="lb-tab">Yearly</div>
+        <div class="lb-tab">District</div>
+      </div>
+      <div class="lb-row glass">
+        <div class="lb-rank gold-rank">1</div>
+        <div class="avatar" style="width:32px;height:32px;font-size:0.75rem;background:linear-gradient(135deg,#ff6b6b,#a855f7);">Z</div>
+        <div class="lb-user">
+          <div class="lb-swipeid">@zero.gravity</div>
+          <div class="lb-tier-label">👑 Legend</div>
+        </div>
+        <div class="lb-pts">52,100</div>
+      </div>
+      <div class="lb-row glass">
+        <div class="lb-rank silver-rank">2</div>
+        <div class="avatar" style="width:32px;height:32px;font-size:0.75rem;background:linear-gradient(135deg,#00F5FF,#0066FF);">R</div>
+        <div class="lb-user">
+          <div class="lb-swipeid">@rahul.exe</div>
+          <div class="lb-tier-label">💎 Platinum</div>
+        </div>
+        <div class="lb-pts">18,340</div>
+      </div>
+      <div class="lb-row glass">
+        <div class="lb-rank bronze-rank">3</div>
+        <div class="avatar" style="width:32px;height:32px;font-size:0.75rem;background:linear-gradient(135deg,#FFD700,#FF6B35);">K</div>
+        <div class="lb-user">
+          <div class="lb-swipeid">@kriti_visuals</div>
+          <div class="lb-tier-label">🔥 Gold</div>
+        </div>
+        <div class="lb-pts">11,820</div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+
+  </div><!-- /scroll-content -->
+
+  <!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item active" onclick="location.href='loop-app.html'">
+    <div class="nav-icon">⬡</div>
+    <span>Home</span>
+  </div>
+  <div class="nav-item" onclick="location.href='messages.html'">
+   <div class="nav-icon">✨</div>
+   <span>Messages</span>
+  </div>
+  <div class="nav-create" onclick="location.href='create-post.html'">＋</div>
+  <div class="nav-item" onclick="location.href='reels.html'">
+    <div class="nav-icon">⚡</div>
+    <span>Zaps</span>
+  </div>
+  <div class="nav-item" onclick="location.href='profile.html'">
+    <div class="nav-icon">◉</div>
+    <span>Profile</span>
+  </div>
+</nav>
+</div><!-- /app-shell -->
+
+<script>
+  if (!localStorage.getItem('loop_user')) {
+  location.href = 'auth.html'
+}
+const SUPABASE_URL = 'https://jgjpyskesqtfluyaiqot.supabase.co'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnanB5c2tlc3F0Zmx1eWFpcW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2Mzc3MjcsImV4cCI6MjA5ODIxMzcyN30.Bhjm7o7CeGVhyruFUbEP8vDX7zroRDglXtmptpOKaSQ'
+const { createClient } = supabase
+const dbFeed = createClient(SUPABASE_URL, SUPABASE_KEY)
+const SUPABASE_DB = dbFeed
+
+const tierEmoji = {
+  seed: '🌱', bronze: '⚙️', silver: '🌙',
+  gold: '🔥', platinum: '💎', legend: '👑'
+}
+const tierClass = {
+  seed: 'tier-seed', bronze: 'tier-bronze', silver: 'tier-silver',
+  gold: 'tier-gold', platinum: 'tier-platinum', legend: 'tier-legend'
+}
+const tierBadgeClass = {
+  seed: 'badge-bronze', bronze: 'badge-bronze', silver: 'badge-silver',
+  gold: 'badge-gold', platinum: 'badge-platinum', legend: 'badge-legend'
+}
+
+async function loadRealFeed() {
+  const container = document.getElementById('feedContainer')
+  container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);">Looping in...</div>'
+
+  const { data: posts, error } = await dbFeed
+    .from('posts')
+    .select/('*, users:user_id (swipe_id, display_name, tier, avatar_url)')
+    .eq('audience', 'public')
+    .order('created_at', { ascending: false })
+    .limit(20)
+
+  if (error || !posts || posts.length === 0) {
+    container.innerHTML = `
+      <div style="text-align:center;padding:60px 20px;">
+        <div style="font-size:3rem;margin-bottom:12px;">🌀</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;margin-bottom:6px;">Dead silent.</div>
+        <div style="font-size:0.82rem;color:var(--muted);">Be the first to feed the loop.</div>
+      </div>`
+    return
+  }
+
+  container.innerHTML = ''
+  posts.forEach(post => {
+    const user = post.users || {}
+    const tier = user.tier || 'seed'
+    const emoji = tierEmoji[tier] || '🌱'
+    const tClass = tierClass[tier] || 'tier-seed'
+    const bClass = tierBadgeClass[tier] || 'badge-bronze'
+    const timeAgo = getTimeAgo(post.created_at)
+
+    const card = document.createElement('div')
+    card.dataset.postId = post.id
+    card.className = `post-card ${tClass}`
+    card.innerHTML = `
+      <div class="post-header">
+        <div class="post-user">
+          <div class="avatar" style="background:linear-gradient(135deg,#A855F7,#00F5FF);">
+            ${(user.display_name || 'U')[0].toUpperCase()}
+          </div>
+          <div class="user-info">
+            <div class="swipe-id">@${user.swipe_id || 'looper'}</div>
+            <div class="user-meta">
+              <span class="tier-badge ${bClass}">${emoji} ${tier.toUpperCase()}</span>
+              <span class="post-time">${timeAgo}</span>
+            </div>
+          </div>
+        </div>
+        <div class="post-options">⋯</div>
+      </div>
+      <img class="post-image" src="${post.image_url}" alt="post" />
+      <div class="post-actions">
+        <button class="action-btn" onclick="toggleStar(this)">
+          <span class="icon">⭐</span>
+          <span>${post.stars_count || 0}</span>
+        </button>
+        <button class="action-btn">
+          <span class="icon">✨</span>
+          <span>0</span>
+        </button>
+        <button class="action-btn">
+          <span class="icon">↗</span>
+          <span>Share</span>
+        </button>
+      </div>
+      <div class="post-caption">
+        <div class="caption-text">${post.caption || ''}</div>
+      </div>
+    `
+    container.appendChild(card)
+  })
+}
+
+function getTimeAgo(dateStr) {
+  const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000)
+  if (diff < 60) return 'just now'
+  if (diff < 3600) return Math.floor(diff/60) + 'm ago'
+  if (diff < 86400) return Math.floor(diff/3600) + 'h ago'
+  return Math.floor(diff/86400) + 'd ago'
+}
+
+loadRealFeed()
+async function toggleStar(btn) {
+  const icon = btn.querySelector('.icon')
+  const countEl = btn.querySelector('span:last-child')
+  btn.classList.toggle('starred')
+  icon.classList.add('star-anim')
+  icon.addEventListener('animationend', () => icon.classList.remove('star-anim'), { once: true })
+
+  // play chime
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)()
+    const o = ctx.createOscillator(); const g = ctx.createGain()
+    o.connect(g); g.connect(ctx.destination)
+    o.frequency.setValueAtTime(880, ctx.currentTime)
+    o.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12)
+    g.gain.setValueAtTime(0.07, ctx.currentTime)
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25)
+    o.start(); o.stop(ctx.currentTime + 0.25)
+  } catch(e) {}
+
+  // save to database
+  const postCard = btn.closest('.post-card')
+  const postId = postCard ? postCard.dataset.postId : null
+  if (!postId) return
+
+  const user = JSON.parse(localStorage.getItem('loop_user') || '{}')
+  if (!user.id) return
+
+  if (btn.classList.contains('starred')) {
+    await SUPABASE_DB.from('stars').insert({ user_id: user.id, post_id: postId })
+    // Send notification to post owner
+const { data: postData } = await SUPABASE_DB.from('posts').select('user_id').eq('id', postId).single()
+if (postData && postData.user_id !== user.id) {
+  await SUPABASE_DB.from('notifications').insert({
+    user_id: postData.user_id,
+    type: 'star',
+    message: `Someone ⭐ starred your post!`,
+    is_read: false,
+    created_at: new Date().toISOString()
+  })
+}
+    await SUPABASE_DB.from('posts').update({ stars_count: parseInt(countEl.textContent) + 1 }).eq('id', postId)
+    countEl.textContent = parseInt(countEl.textContent) + 1
+  } else {
+    await SUPABASE_DB.from('stars').delete().eq('user_id', user.id).eq('post_id', postId)
+    await SUPABASE_DB.from('posts').update({ stars_count: Math.max(0, parseInt(countEl.textContent) - 1) }).eq('id', postId)
+    countEl.textContent = Math.max(0, parseInt(countEl.textContent) - 1)
+  }
+}
+
+  // leaderboard tab switching
+  document.querySelectorAll('.lb-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+  async function loadChallenges() {
+  const user = JSON.parse(localStorage.getItem('loop_user') || '{}')
+  if (!user.id) return
+
+  const today = new Date().toISOString().split('T')[0]
+
+  // Get all challenges
+  const { data: challenges } = await dbFeed.from('daily_challenges').select('*').limit(3)
+  if (!challenges) return
+
+  // Get user's completed challenges today
+  const { data: completed } = await dbFeed
+    .from('user_challenges')
+    .select('*')
+    .eq('user_id', user.id)
+    .eq('date', today)
+
+  const completedIds = completed ? completed.map(c => c.challenge_id) : []
+
+  const container = document.getElementById('challengesContainer')
+  container.innerHTML = ''
+
+  challenges.forEach(challenge => {
+    const isDone = completedIds.includes(challenge.id)
+    const card = document.createElement('div')
+    card.className = 'challenge-card glass'
+    card.innerHTML = `
+      <div class="challenge-row">
+        <div class="challenge-icon">${getChallengeIcon(challenge.title)}</div>
+        <div class="challenge-info">
+          <div class="challenge-title">${challenge.title}</div>
+          <div class="challenge-desc">${challenge.description}</div>
+        </div>
+        <div class="challenge-pts" style="color:${isDone ? 'var(--success)' : 'var(--gold)'}">
+          ${isDone ? '✓ Done' : '+' + challenge.point_reward + ' PTS'}
+        </div>
+      </div>
+      <div class="challenge-prog">
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${isDone ? '100' : '0'}%;background:${isDone ? 'var(--success)' : 'linear-gradient(90deg,var(--gold),var(--violet))'}"></div>
+        </div>
+      </div>`
+
+    if (!isDone) {
+      card.style.cursor = 'pointer'
+      card.onclick = () => completeChallenge(challenge, card)
+    }
+    container.appendChild(card)
+  })
+}
+
+function getChallengeIcon(title) {
+  if (title.includes('photo') || title.includes('Feed')) return '📸'
+  if (title.includes('Share') || title.includes('signal')) return '🔗'
+  if (title.includes('comment')) return '✨'
+  if (title.includes('star') || title.includes('Star')) return '⭐'
+  if (title.includes('reel') || title.includes('video')) return '🎬'
+  return '🎯'
+}
+
+async function completeChallenge(challenge, card) {
+  const user = JSON.parse(localStorage.getItem('loop_user') || '{}')
+  if (!user.id) return
+
+  const today = new Date().toISOString().split('T')[0]
+
+  // Mark challenge as completed
+  await dbFeed.from('user_challenges').insert({
+    user_id: user.id,
+    challenge_id: challenge.id,
+    completed: true,
+    completed_at: new Date().toISOString(),
+    date: today
+  })
+
+  // Award points
+  await dbFeed.from('points_log').insert({
+    user_id: user.id,
+    source: 'challenge_' + challenge.title,
+    points: challenge.point_reward,
+    created_at: new Date().toISOString()
+  })
+
+  // Update card UI
+  card.querySelector('.challenge-pts').textContent = '✓ Done'
+  card.querySelector('.challenge-pts').style.color = 'var(--success)'
+  card.querySelector('.progress-fill').style.width = '100%'
+  card.querySelector('.progress-fill').style.background = 'var(--success)'
+  card.onclick = null
+  card.style.cursor = 'default'
+
+  // Play chime
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)()
+    const notes = [523, 659, 784, 1047]
+    notes.forEach((freq, i) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain()
+      o.connect(g); g.connect(ctx.destination)
+      o.frequency.value = freq
+      g.gain.setValueAtTime(0.07, ctx.currentTime + i*0.1)
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.1 + 0.3)
+      o.start(ctx.currentTime + i*0.1); o.stop(ctx.currentTime + i*0.1 + 0.3)
+    })
+  } catch(e) {}
+
+  alert(`✅ Crushed it! +${challenge.point_reward} points incoming!`)
+}
+
+loadChallenges()
+async function loadStories() {
+  const scroll = document.getElementById('storiesScroll')
+  const { data: stories } = await dbFeed
+    .from('stories')
+    .select('*, users:user_id (swipe_id, display_name)')
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false })
+    .limit(10)
+  const addBtn = scroll.querySelector('.story-add')
+  scroll.innerHTML = ''
+  scroll.appendChild(addBtn)
+  if (stories && stories.length > 0) {
+    stories.forEach(story => {
+      const user = story.users || {}
+      const card = document.createElement('div')
+      card.className = 'story-card'
+      card.onclick = () => viewStory(story)
+      card.innerHTML = `
+        <div style="position:absolute;inset:0;background-image:url('${story.media_url}');background-size:cover;background-position:center;"></div>
+        <div class="story-gradient"></div>
+        <div class="story-avatar-wrap">
+          <div class="avatar" style="width:34px;height:34px;font-size:0.85rem;background:linear-gradient(135deg,#A855F7,#00F5FF);">
+            ${(user.display_name || 'U')[0].toUpperCase()}
+          </div>
+        </div>
+        <div class="story-name">@${user.swipe_id || 'looper'}</div>`
+      scroll.appendChild(card)
+    })
+  }
+}
+
+function uploadStory() {
+  document.getElementById('storyFileInput').click()
+}
+
+async function handleStoryUpload(input) {
+  const file = input.files[0]
+  if (!file) return
+  const user = JSON.parse(localStorage.getItem('loop_user') || '{}')
+  if (!user.id) return
+  const fileName = `${user.id}/${Date.now()}.${file.name.split('.').pop()}`
+  const { error } = await dbFeed.storage.from('stories').upload(fileName, file, { cacheControl: '3600', upsert: false })
+  if (error) { alert('Upload failed: ' + error.message); return; }
+  const { data: urlData } = dbFeed.storage.from('stories').getPublicUrl(fileName)
+  await dbFeed.from('stories').insert({
+    user_id: user.id,
+    media_url: urlData.publicUrl,
+    expires_at: new Date(Date.now() + 24*60*60*1000).toISOString(),
+    created_at: new Date().toISOString()
+  })
+  loadStories()
+  alert('Story dropped! Disappears in 24 hours 🌀')
+}
+
+function viewStory(story) {
+  const overlay = document.createElement('div')
+  overlay.style.cssText = 'position:fixed;inset:0;background:#000;z-index:9000;display:flex;align-items:center;justify-content:center;'
+  overlay.innerHTML = `
+    <div style="position:absolute;top:20px;right:20px;font-size:1.5rem;cursor:pointer;color:#fff;" onclick="this.parentElement.remove()">✕</div>
+    <img src="${story.media_url}" style="max-width:430px;max-height:100vh;object-fit:contain;" />`
+  document.body.appendChild(overlay)
+}
+
+loadStories()
+
+</script>
+</body>
+</html>

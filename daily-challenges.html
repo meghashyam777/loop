@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOOP — Daily Challenges</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#080810; --surface:rgba(255,255,255,0.05);
+  --border:rgba(255,255,255,0.08); --cyan:#00F5FF;
+  --violet:#A855F7; --gold:#FFD700; --text:#F0F0FF;
+  --muted:#6B6B8A; --danger:#FF4D6D; --success:#22C55E;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:0.35;}
+
+.blob{position:fixed;border-radius:50%;filter:blur(80px);opacity:0.15;pointer-events:none;animation:blobFloat 14s ease-in-out infinite;}
+.blob-1{width:400px;height:400px;background:var(--violet);top:-100px;left:-100px;}
+.blob-2{width:300px;height:300px;background:var(--cyan);bottom:-80px;right:-80px;animation-delay:-6s;}
+@keyframes blobFloat{0%,100%{transform:translate(0,0);}50%{transform:translate(20px,-20px);}}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;position:sticky;top:0;z-index:100;background:rgba(8,8,16,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.topbar-title{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:3px;background:linear-gradient(135deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.icon-btn{width:38px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;color:var(--muted);transition:all 0.2s;}
+.icon-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+/* STATS BAR */
+.stats-bar{display:flex;gap:10px;padding:14px 16px;margin:14px 14px 0;}
+.stat-chip{flex:1;padding:12px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid var(--border);text-align:center;}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:1px;}
+.stat-num.cyan{color:var(--cyan);}
+.stat-num.gold{color:var(--gold);}
+.stat-num.violet{color:var(--violet);}
+.stat-label{font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+
+/* RESET TIMER */
+.reset-timer{margin:10px 14px;padding:10px 16px;border-radius:12px;background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.2);display:flex;align-items:center;gap:10px;font-size:0.78rem;color:var(--muted);}
+.timer-icon{font-size:1rem;}
+.timer-text span{color:var(--violet);font-weight:700;}
+
+/* SECTION HEAD */
+.section-head{display:flex;align-items:center;justify-content:space-between;padding:16px 14px 10px;}
+.section-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:var(--text);}
+.section-sub{font-size:0.72rem;color:var(--muted);}
+
+/* CHALLENGE CARDS */
+.challenges-list{padding:0 14px 100px;display:flex;flex-direction:column;gap:10px;}
+
+.challenge-card{border-radius:18px;padding:16px;background:rgba(255,255,255,0.04);backdrop-filter:blur(12px);border:1px solid var(--border);transition:all 0.2s;animation:fadeUp 0.3s ease both;}
+.challenge-card:hover{transform:translateX(3px);}
+.challenge-card.done{border-color:rgba(34,197,94,0.3);background:rgba(34,197,94,0.04);}
+.challenge-card.active-card{border-color:rgba(0,245,255,0.3);background:rgba(0,245,255,0.04);cursor:pointer;}
+
+.challenge-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.challenge-icon-wrap{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;}
+.challenge-done .challenge-icon-wrap{background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.3);}
+
+.challenge-info{flex:1;}
+.challenge-title{font-size:0.9rem;font-weight:700;color:var(--text);margin-bottom:3px;}
+.challenge-desc{font-size:0.75rem;color:var(--muted);line-height:1.4;}
+
+.challenge-pts-wrap{text-align:right;flex-shrink:0;}
+.challenge-pts{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:1px;}
+.challenge-pts.pending{color:var(--gold);}
+.challenge-pts.earned{color:var(--success);}
+
+.progress-track{height:5px;background:rgba(255,255,255,0.07);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:99px;transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1);}
+.progress-fill.gold-fill{background:linear-gradient(90deg,var(--gold),var(--violet));}
+.progress-fill.done-fill{background:var(--success);}
+
+.claim-btn{width:100%;margin-top:10px;padding:10px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--violet));border:none;color:#000;font-weight:800;font-size:0.88rem;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.2s;}
+.claim-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,245,255,0.3);}
+
+.done-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.25);border-radius:99px;padding:4px 10px;font-size:0.72rem;color:var(--success);font-weight:600;margin-top:8px;}
+
+/* CONFETTI */
+@keyframes confettiFall{0%{transform:translateY(0) rotate(0deg);opacity:1;}100%{transform:translateY(120px) rotate(360deg);opacity:0;}}
+.confetti-piece{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:9998;animation:confettiFall 0.9s ease forwards;}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;padding:10px 20px 28px;background:rgba(8,8,16,0.88);backdrop-filter:blur(24px);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;z-index:100;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 10px;border-radius:14px;color:var(--muted);font-size:0.58rem;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;transition:all 0.2s;}
+.nav-item .nav-icon{font-size:1.3rem;}
+.nav-item.active{color:var(--cyan);}
+.nav-item.active .nav-icon{filter:drop-shadow(0 0 7px var(--cyan));}
+.nav-create{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:flex;align-items:center;justify-content:center;font-size:1.6rem;cursor:pointer;margin-top:-24px;box-shadow:0 4px 24px rgba(0,245,255,0.35);color:#000;transition:all 0.22s;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<div style="max-width:430px;margin:0 auto;min-height:100vh;position:relative;z-index:1;">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="icon-btn" onclick="location.href='loop-app.html'">←</div>
+    <div class="topbar-title">Daily Challenges</div>
+    <div class="icon-btn">🎯</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat-chip">
+      <div class="stat-num cyan" id="completedCount">0</div>
+      <div class="stat-label">Done today</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-num gold" id="pointsEarned">0</div>
+      <div class="stat-label">Pts earned</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-num violet" id="remainingCount">0</div>
+      <div class="stat-label">Remaining</div>
+    </div>
+  </div>
+
+  <!-- RESET TIMER -->
+  <div class="reset-timer">
+    <div class="timer-icon">⏰</div>
+    <div class="timer-text">Challenges reset in <span id="resetTimer">--:--:--</span></div>
+  </div>
+
+  <!-- CHALLENGES -->
+  <div class="section-head">
+    <div class="section-title">Today's Challenges</div>
+    <div class="section-sub" id="dateLabel"></div>
+  </div>
+
+  <div class="challenges-list" id="challengesList">
+    <div style="text-align:center;padding:40px;color:var(--muted);">Looping in challenges...</div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item active" onclick="location.href='loop-app.html'">
+    <div class="nav-icon">⬡</div><span>Home</span>
+  </div>
+  <div class="nav-item" onclick="location.href='messages.html'">
+    <div class="nav-icon">✨</div><span>Messages</span>
+  </div>
+  <div class="nav-create" onclick="location.href='create-post.html'">＋</div>
+  <div class="nav-item" onclick="location.href='reels.html'">
+    <div class="nav-icon">⚡</div><span>Zaps</span>
+  </div>
+  <div class="nav-item" onclick="location.href='profile.html'">
+    <div class="nav-icon">◉</div><span>Profile</span>
+  </div>
+</nav>
+
+<script>
+const SUPABASE_URL = 'https://jgjpyskesqtfluyaiqot.supabase.co'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnanB5c2tlc3F0Zmx1eWFpcW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2Mzc3MjcsImV4cCI6MjA5ODIxMzcyN30.Bhjm7o7CeGVhyruFUbEP8vDX7zroRDglXtmptpOKaSQ'
+const { createClient } = supabase
+const db = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+const currentUser = JSON.parse(localStorage.getItem('loop_user') || '{}')
+
+const icons = {
+  'Feed the loop': '📸',
+  'Spread the signal': '🔗',
+  'Drop a comment': '✨',
+  'Star 5 posts': '⭐',
+  'Upload a reel': '🎬'
+}
+
+function getChallengeIcon(title) {
+  for (const key in icons) { if (title.includes(key.split(' ')[0])) return icons[key] }
+  return '🎯'
+}
+
+// Reset timer
+function updateTimer() {
+  const now = new Date()
+  const midnight = new Date()
+  midnight.setHours(24, 0, 0, 0)
+  const diff = midnight - now
+  const h = Math.floor(diff / 3600000)
+  const m = Math.floor((diff % 3600000) / 60000)
+  const s = Math.floor((diff % 60000) / 1000)
+  document.getElementById('resetTimer').textContent =
+    `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`
+}
+setInterval(updateTimer, 1000)
+updateTimer()
+
+// Date label
+const today = new Date()
+document.getElementById('dateLabel').textContent = today.toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric' })
+
+async function loadChallenges() {
+  if (!currentUser.id) { location.href = 'auth.html'; return; }
+
+  const todayStr = new Date().toISOString().split('T')[0]
+
+  const { data: challenges } = await db.from('daily_challenges').select('*')
+  const { data: completed } = await db.from('user_challenges')
+    .select('*').eq('user_id', currentUser.id).eq('date', todayStr)
+
+  const completedIds = completed ? completed.map(c => c.challenge_id) : []
+  const completedPts = completed ? completed.length * 10 : 0
+
+  // Update stats
+  document.getElementById('completedCount').textContent = completedIds.length
+  document.getElementById('remainingCount').textContent = (challenges?.length || 0) - completedIds.length
+
+  // Calculate points earned today
+  const { data: pts } = await db.from('points_log')
+    .select('points').eq('user_id', currentUser.id).gte('created_at', todayStr)
+  const totalPts = pts ? pts.reduce((s,r) => s + (r.points||0), 0) : 0
+  document.getElementById('pointsEarned').textContent = totalPts
+
+  const list = document.getElementById('challengesList')
+  list.innerHTML = ''
+
+  if (!challenges || challenges.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);">No challenges yet. Check back soon!</div>'
+    return
+  }
+
+  challenges.forEach((ch, i) => {
+    const isDone = completedIds.includes(ch.id)
+    const delay = i * 0.06
+
+    const card = document.createElement('div')
+    card.className = `challenge-card ${isDone ? 'done' : 'active-card'}`
+    card.style.animationDelay = delay + 's'
+
+    card.innerHTML = `
+      <div class="challenge-row">
+        <div class="challenge-icon-wrap">${getChallengeIcon(ch.title)}</div>
+        <div class="challenge-info">
+          <div class="challenge-title">${ch.title}</div>
+          <div class="challenge-desc">${ch.description}</div>
+        </div>
+        <div class="challenge-pts-wrap">
+          <div class="challenge-pts ${isDone ? 'earned' : 'pending'}">
+            ${isDone ? '✓' : '+' + ch.point_reward}
+          </div>
+          <div style="font-size:0.62rem;color:var(--muted);">pts</div>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill ${isDone ? 'done-fill' : 'gold-fill'}" style="width:${isDone ? 100 : 0}%"></div>
+      </div>
+      ${isDone
+        ? '<div class="done-badge">✅ Crushed it. Points incoming.</div>'
+        : `<button class="claim-btn" onclick="completeChallenge('${ch.id}', ${ch.point_reward}, '${ch.title}', this)">Complete & Claim +${ch.point_reward} pts →</button>`
+      }`
+
+    list.appendChild(card)
+  })
+}
+
+async function completeChallenge(challengeId, pts, title, btn) {
+  if (!currentUser.id) return
+  const todayStr = new Date().toISOString().split('T')[0]
+
+  btn.textContent = 'Claiming...'
+  btn.disabled = true
+
+  await db.from('user_challenges').insert({
+    user_id: currentUser.id,
+    challenge_id: challengeId,
+    completed: true,
+    completed_at: new Date().toISOString(),
+    date: todayStr
+  })
+
+  await db.from('points_log').insert({
+    user_id: currentUser.id,
+    source: 'challenge_' + title,
+    points: pts,
+    created_at: new Date().toISOString()
+  })
+
+  // confetti
+  const colors = ['#00F5FF','#A855F7','#FFD700','#FF4D6D','#22C55E']
+  for (let i = 0; i < 20; i++) {
+    const c = document.createElement('div')
+    c.className = 'confetti-piece'
+    c.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*40}%;background:${colors[Math.floor(Math.random()*colors.length)]};animation-delay:${Math.random()*0.5}s;`
+    document.body.appendChild(c)
+    setTimeout(() => c.remove(), 1400)
+  }
+
+  // play chime
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)()
+    ;[523,659,784,1047].forEach((freq,i) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain()
+      o.connect(g); g.connect(ctx.destination)
+      o.frequency.value = freq
+      g.gain.setValueAtTime(0.07, ctx.currentTime + i*0.1)
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.1 + 0.3)
+      o.start(ctx.currentTime + i*0.1); o.stop(ctx.currentTime + i*0.1 + 0.3)
+    })
+  } catch(e) {}
+
+  loadChallenges()
+}
+
+loadChallenges()
+</script>
+</body>
+</html>
